@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Menu from "@/components/Menu";
 import { siteUrl } from "@/lib/formato";
+import { tintaContraste } from "@/lib/contraste";
 import { requiereDueno } from "@/lib/sesion";
 import type { Categoria, Producto } from "@/lib/tipos";
 
@@ -15,7 +16,7 @@ export default async function TomarPedido() {
   ]);
   const link = `${siteUrl().replace(/^https?:\/\//, "")}/${negocio.slug}`;
   return (
-    <div className="tomar-pedido-pagina" style={{ ["--c" as string]: negocio.color }}>
+    <div className="tomar-pedido-pagina" style={{ ["--c" as string]: negocio.color, ["--c-ink" as string]: tintaContraste(negocio.color) }}>
       <div className="row between wrap-flex" style={{ marginBottom: 4 }}>
         <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Tomar pedido</h1>
         <Link href="/panel/pedidos" className="btn btn-sm">Volver a pedidos</Link>

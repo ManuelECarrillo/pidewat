@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import EnviarWhatsapp from "@/components/EnviarWhatsapp";
 import EstadoPedido from "@/components/EstadoPedido";
 import { dinero } from "@/lib/formato";
+import { tintaContraste } from "@/lib/contraste";
 import { UUID } from "@/lib/lineasServidor";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -21,7 +22,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ slug:
   const items = (o.items || []) as Linea[];
 
   return (
-    <main className={`pedido-seguimiento${o.tipo !== "mesa" ? " pedido-para-llevar" : ""}`} style={{ ["--c" as string]: n.color }}>
+    <main className={`pedido-seguimiento${o.tipo !== "mesa" ? " pedido-para-llevar" : ""}`} style={{ ["--c" as string]: n.color, ["--c-ink" as string]: tintaContraste(n.color) }}>
       <div className="wrap pedido-wrap">
         <header className="pedido-local">
           <p>Seguimiento de tu pedido</p>

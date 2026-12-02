@@ -267,12 +267,13 @@ export default function Menu({
         )}
         {productos.length > 8 && (
           <input className="i" type="search" placeholder={negocio.mode === "menu" ? "Buscar platillo…" : "Buscar producto…"}
+            aria-label={negocio.mode === "menu" ? "Buscar platillo en el menú" : "Buscar producto en el catálogo"}
             value={buscar} onChange={(e) => setBuscar(e.target.value)} style={{ marginTop: 14 }} />
         )}
         {!q && grupos.length > 1 && (
-          <nav className="tabs" style={{ marginTop: 10 }}>
+          <nav className="tabs" aria-label="Categorías del menú" style={{ marginTop: 10 }}>
             {grupos.map((g) => (
-              <a key={g.id} href={`#c-${g.id}`} className={`tab ${catActiva === g.id ? "on" : ""}`} onClick={() => setCatActiva(g.id)}>
+              <a key={g.id} href={`#c-${g.id}`} className={`tab ${catActiva === g.id ? "on" : ""}`} aria-current={catActiva === g.id ? "true" : undefined} onClick={() => setCatActiva(g.id)}>
                 {g.nombre}
               </a>
             ))}
@@ -289,16 +290,13 @@ export default function Menu({
               const inicialPlatillo = p.name.trim().charAt(0).toUpperCase() || "•";
               return (
                 <article key={p.id} className={`prod ${p.available ? "" : "agotado"}`}>
-                  <div
-                    className={`prod-img ${p.image_url ? "prod-img-foto" : "prod-img-sello"}`}
-                    style={p.image_url ? { backgroundImage: `url(${p.image_url})` } : undefined}
-                    role="img"
-                    aria-label={p.image_url ? p.name : `Identificador de ${p.name}`}
-                  >
-                    {!p.image_url && <>
+                  {p.image_url ? (
+                    <img className="prod-img prod-img-foto" src={p.image_url} alt="" loading="lazy" decoding="async" width={96} height={108} />
+                  ) : (
+                    <div className="prod-img prod-img-sello" aria-hidden="true">
                       <span aria-hidden="true">{inicialPlatillo}</span>
-                    </>}
-                  </div>
+                    </div>
+                  )}
                   <div className="grow prod-contenido">
                     <h3>{p.name}</h3>
                     {p.description && <p>{p.description}</p>}
@@ -320,10 +318,10 @@ export default function Menu({
                           <span aria-hidden="true">+</span> Agregar
                         </button>
                       ) : (
-                        <span className="cant">
-                          <button aria-label="Quitar uno" onClick={() => quitarUno(p.id)}>−</button>
+                        <span className="cant" role="group" aria-label={`Cantidad de ${p.name}`}>
+                          <button aria-label={`Quitar uno de ${p.name}`} onClick={() => quitarUno(p.id)}>−</button>
                           <span>{n}</span>
-                          <button aria-label="Agregar uno" onClick={() => cambiar(p.id, 1)}>+</button>
+                          <button aria-label={`Agregar uno de ${p.name}`} onClick={() => cambiar(p.id, 1)}>+</button>
                         </span>
                       )}
                     </div>
@@ -340,8 +338,7 @@ export default function Menu({
       {piezas > 0 && !abierto && !cerrado && (
         <div className="barra">
           <button className="btn btn-p" onClick={() => setAbierto(true)}>
-            <span>{mostrador ? "Revisar pedido" : "Ver pedido"} · {piezas} {piezas === 1 ? "artículo" : "artículos"}</span>
-            <span>{dinero(total)}</span>
+            <span>{mostrador ? "Revisar pedido" : "Ver pedido"} · {piezas} · {dinero(total)}</span>
           </button>
         </div>
       )}
@@ -349,9 +346,9 @@ export default function Menu({
       {abierto && (
         <>
           <div className="velo" onClick={() => setAbierto(false)} />
-          <div className="hoja" role="dialog" aria-label="Tu pedido">
+          <div className="hoja" role="dialog" aria-modal="true" aria-labelledby="pedido-titulo">
             <div className="row between" style={{ marginBottom: 8 }}>
-              <h2 style={{ margin: 0 }}>{mostrador ? "Pedido del cliente" : "Tu pedido"}</h2>
+              <h2 id="pedido-titulo" style={{ margin: 0 }}>{mostrador ? "Pedido del cliente" : "Tu pedido"}</h2>
               <button className="btn btn-sm" onClick={() => setAbierto(false)}>Seguir viendo</button>
             </div>
 
@@ -365,10 +362,10 @@ export default function Menu({
                     {nota && <div className={`small ${sin.length ? "sin-txt" : "muted"}`}>{nota}</div>}
                     <div className="small muted">{dinero(n * unitario(e))}</div>
                   </div>
-                  <span className="cant">
-                    <button aria-label="Quitar uno" onClick={() => quitarUno(k)}>−</button>
+                  <span className="cant" role="group" aria-label={`Cantidad de ${p!.name}`}>
+                    <button aria-label={`Quitar uno de ${p!.name}`} onClick={() => quitarUno(k)}>−</button>
                     <span>{n}</span>
-                    <button aria-label="Agregar uno" onClick={() => cambiar(k, 1)}>+</button>
+                    <button aria-label={`Agregar uno de ${p!.name}`} onClick={() => cambiar(k, 1)}>+</button>
                   </span>
                 </div>
               );
@@ -381,7 +378,7 @@ export default function Menu({
               {tipos.length > 1 && (
                 <div className="seg">
                   {tipos.map((t) => (
-                    <button key={t} className={tipo === t ? "on" : ""} onClick={() => setTipo(t)}>{etiquetaTipo[t]}</button>
+                    <button key={t} className={tipo === t ? "on" : ""} aria-pressed={tipo === t} onClick={() => setTipo(t)}>{etiquetaTipo[t]}</button>
                   ))}
                 </div>
               )}
@@ -478,9 +475,9 @@ export default function Menu({
         return (
           <>
             <div className="velo" onClick={() => setEleccion(null)} />
-            <div className="hoja" role="dialog" aria-label={`Arma tu ${eleccion.p.name}`}>
+            <div className="hoja" role="dialog" aria-modal="true" aria-labelledby="opciones-titulo">
               <div className="row between" style={{ marginBottom: 4 }}>
-                <h2 style={{ margin: 0, fontSize: "1.2rem" }}>{eleccion.p.name}</h2>
+                <h2 id="opciones-titulo" style={{ margin: 0, fontSize: "1.2rem" }}>{eleccion.p.name}</h2>
                 <button className="btn btn-sm" onClick={() => setEleccion(null)}>Cancelar</button>
               </div>
               {grupos.map((g, gi) => (
@@ -521,10 +518,10 @@ export default function Menu({
               )}
               <div className="row between" style={{ marginTop: 18 }}>
                 <span style={{ fontWeight: 600 }}>¿Cuántos así?</span>
-                <span className="cant">
-                  <button aria-label="Uno menos" onClick={() => cant(-1)}>−</button>
+                <span className="cant" role="group" aria-label={`Cantidad de ${eleccion.p.name}`}>
+                  <button aria-label={`Quitar uno de ${eleccion.p.name}`} onClick={() => cant(-1)}>−</button>
                   <span>{eleccion.cantidad}</span>
-                  <button aria-label="Uno más" onClick={() => cant(1)}>+</button>
+                  <button aria-label={`Agregar uno de ${eleccion.p.name}`} onClick={() => cant(1)}>+</button>
                 </span>
               </div>
               <div className="hoja-pie">
