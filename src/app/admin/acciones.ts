@@ -57,6 +57,9 @@ async function cuentaDueno(sb: ReturnType<typeof supabaseAdmin>, correo: string)
   const { data: lista } = await sb.auth.admin.listUsers({ perPage: 1000 });
   const u = lista?.users.find((x) => x.email?.toLowerCase() === correo);
   if (!u) return { error: `No se pudo crear la cuenta: ${error.message}` };
+  // Seguridad: una cuenta que nunca confirmó su correo pudo crearla otra persona con ese correo y su propia contraseña.
+  // No se le entrega un negocio hasta que el dueño real confirme (o se use otro correo).
+  if (u.user_metadata?.correo_pendiente) return { error: `${correo} ya tiene una cuenta que no ha confirmado su correo. Pídele que toque el enlace de confirmación (o que use «Olvidé mi contraseña») y vuelve a intentarlo.` };
   return { id: u.id };
 }
 

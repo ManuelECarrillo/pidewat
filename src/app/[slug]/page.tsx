@@ -1,17 +1,33 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BotonVolver from "@/components/BotonVolver";
+import { ChipAbierto, ProximaApertura } from "@/components/EstadoAbierto";
 import Menu from "@/components/Menu";
 import { categoriasDemo, negocioDemo, productosDemo } from "@/lib/demo";
 import { estadoNegocio } from "@/lib/estado";
 import { siteUrl } from "@/lib/formato";
-import { abiertoAhora, proximaApertura } from "@/lib/horario";
+import { tintaContraste } from "@/lib/contraste";
+import { abiertoAhora } from "@/lib/horario";
 import { SLUGS_RESERVADOS } from "@/lib/planes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseConfigurado, supabasePublico } from "@/lib/supabase/publico";
 import { COLUMNAS_MENU, type Categoria, type NegocioMenu, type Producto } from "@/lib/tipos";
 
 export const revalidate = 30;
+// Sin esto Next no guarda en caché las rutas con [slug]: cada menú se arma la primera vez y se reutiliza 30 s
+export async function generateStaticParams() { return []; }
+
+function IconoEstado({ abierto }: { abierto: boolean }) {
+  return abierto ? (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l2.8 2.1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  ) : (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4m0 4h.01M4.9 19h14.2c1.4 0 2.3-1.5 1.6-2.7L13.6 4c-.7-1.3-2.5-1.3-3.2 0L3.3 16.3C2.6 17.5 3.5 19 4.9 19Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+  );
+}
+
+function IconoUbicacion() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Zm0-9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>;
+}
 
 async function cargar(slug: string) {
   if (slug === "demo") {
@@ -21,8 +37,13 @@ async function cargar(slug: string) {
   if (SLUGS_RESERVADOS.has(slug) || !supabaseConfigurado()) return null;
   const sb = supabasePublico();
   let { data: negocio, error } = await sb.from("businesses").select(COLUMNAS_MENU).eq("slug", slug).maybeSingle<NegocioMenu>();
+  // Mientras no se corra la migración del seguimiento (2026-12-02), el menú sigue igual que antes
+  if (error) ({ data: negocio, error } = await sb.from("businesses").select(COLUMNAS_MENU.replace(", seguimiento", "")).eq("slug", slug).maybeSingle<NegocioMenu>());
   // Mientras no se corra la migración del horario (2026-10-30-horario.sql), el menú sigue funcionando sin él
-  if (error) ({ data: negocio } = await sb.from("businesses").select(COLUMNAS_MENU.replace(/, horario.*$/, "")).eq("slug", slug).maybeSingle<NegocioMenu>());
+  if (error) ({ data: negocio, error } = await sb.from("businesses").select(COLUMNAS_MENU.replace(/, horario.*$/, "")).eq("slug", slug).maybeSingle<NegocioMenu>());
+  // Si la base falló, se lanza el error: así Next conserva la última página buena en vez de guardar un «no existe»
+  // (un QR impreso nunca debe dar 404 por una caída momentánea). null solo cuando de verdad no hay ese negocio.
+  if (error) throw new Error(`menu ${slug}: ${error.message}`);
   if (!negocio) return null;
   const [{ data: cobro }, { data: categorias }, { data: productos }] = await Promise.all([
     // Si está en pausa se decide aquí en el servidor; esas fechas nunca llegan al navegador
@@ -36,7 +57,7 @@ async function cargar(slug: string) {
   };
 }
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ mesa?: string; desde?: string }> };
+type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -49,41 +70,45 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function PaginaNegocio({ params, searchParams }: Props) {
+// Ojo: aquí no se lee ?mesa ni ?desde. Leerlos en el servidor impedía guardar la página en caché
+// (4 consultas por cada escaneo de QR); ahora los lee el navegador.
+export default async function PaginaNegocio({ params }: Props) {
   const { slug } = await params;
-  const { mesa, desde } = await searchParams;
   const d = await cargar(slug);
   if (!d) notFound();
   const { negocio } = d;
   const link = `${siteUrl().replace(/^https?:\/\//, "")}/${negocio.slug}`;
   const inicial = negocio.name.trim().charAt(0).toUpperCase();
   const cerrado = Boolean(negocio.horario && !abiertoAhora(negocio.horario));
-  const siguienteApertura = cerrado && negocio.horario ? proximaApertura(negocio.horario) : null;
+  const tinta = tintaContraste(negocio.color);
+  const mapa = negocio.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(negocio.address)}` : null;
 
   return (
-    <main className="menu-publico" style={{ ["--c" as string]: negocio.color }}>
-      {(desde === "panel" || desde === "admin") && <BotonVolver a={desde === "admin" ? "/admin" : "/panel"} />}
-      <div className="portada" style={negocio.cover_url ? { backgroundImage: `url(${negocio.cover_url})` } : undefined} />
+    <main className="menu-publico" style={{ ["--c" as string]: negocio.color, ["--c-ink" as string]: tinta }}>
+      <BotonVolver />
+      <div className="portada">
+        {negocio.cover_url && <img src={negocio.cover_url} alt="" width={1440} height={480} fetchPriority="high" decoding="async" />}
+      </div>
       <div className="wrap cabecera">
-        <div className="logo" style={negocio.logo_url ? { backgroundImage: `url(${negocio.logo_url})` } : undefined}>
-          {!negocio.logo_url && inicial}
+        <div className="cabecera-local">
+          <div className="logo" style={negocio.logo_url ? { backgroundImage: `url(${negocio.logo_url})` } : undefined}>
+            {!negocio.logo_url && inicial}
+          </div>
+          <div className="cabecera-local-info">
+            <h1>{negocio.name}</h1>
+            <div className="cabecera-chips">
+              <ChipAbierto horario={negocio.horario} inicial={cerrado} />
+              {negocio.hours && <span className="horario-menu"><IconoEstado abierto /><span>{negocio.hours}</span></span>}
+            </div>
+          </div>
         </div>
-        <div className="row wrap-flex" style={{ marginTop: 12, gap: 10 }}>
-          <h1 style={{ margin: 0, fontSize: "1.6rem" }}>{negocio.name}</h1>
-          <span className={`estado-menu ${cerrado ? "cerrado" : "abierto"}`} role="status">
-            {cerrado ? "Cerrado" : "Abierto ahora"}
-          </span>
-        </div>
-        {siguienteApertura && <p className="small muted" style={{ margin: "4px 0 0" }}>{siguienteApertura}</p>}
+        <ProximaApertura horario={negocio.horario} inicial={cerrado} />
         {negocio.description && <p className="muted">{negocio.description}</p>}
-        <div className="small muted">
-          {negocio.hours && <div>🕒 {negocio.hours}</div>}
-          {negocio.address && <div>📍 {negocio.address}</div>}
-        </div>
+        {negocio.address && mapa && <div className="direccion-menu"><span>{negocio.address}</span><a className="como-llegar" href={mapa} target="_blank" rel="noopener noreferrer" aria-label={`Cómo llegar a ${negocio.name}`}><IconoUbicacion />Cómo llegar</a></div>}
       </div>
 
       {d.activo ? (
-        <Menu negocio={negocio} categorias={d.categorias} productos={d.productos} mesaInicial={mesa?.slice(0, 6)} link={link} />
+        <Menu negocio={negocio} categorias={d.categorias} productos={d.productos} link={link} />
       ) : (
         <div className="wrap" style={{ paddingTop: 24 }}>
           <div className="alerta">

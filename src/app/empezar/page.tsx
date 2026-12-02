@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 
 export default async function Empezar({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
   const { plan } = await searchParams;
-  const restaurante = plan === "restaurante";
+  // El plan Restaurante está guardado mientras Pidewat sigue en beta: esa liga lleva a la prueba normal
+  const restaurante = false && plan === "restaurante";
   return (
     <main className="empezar">
       <div className="wrap" style={{ maxWidth: 560, padding: "28px 16px 48px" }}>

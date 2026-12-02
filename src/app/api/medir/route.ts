@@ -10,6 +10,9 @@ export async function POST(req: Request) {
     const b = await req.json().catch(() => ({}));
     if (!EVENTOS.has(b?.evento)) return NextResponse.json({ ok: false }, { status: 400 });
     const u = b?.utm && typeof b.utm === "object" ? b.utm : {};
+    // Freno: más de 300 eventos en un minuto no es tráfico real de la landing, es alguien inflando el embudo
+    const { count } = await supabaseAdmin().from("eventos_landing").select("id", { count: "exact", head: true }).gte("creado", new Date(Date.now() - 60_000).toISOString());
+    if ((count ?? 0) >= 300) return NextResponse.json({ ok: true });
     await supabaseAdmin().from("eventos_landing").insert({
       evento: b.evento, pagina: corto(b.pagina, 60), detalle: corto(b.detalle, 40),
       utm_source: corto(u.utm_source, 100), utm_medium: corto(u.utm_medium, 100),

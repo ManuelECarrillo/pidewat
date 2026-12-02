@@ -1,6 +1,21 @@
-// SEG-005: encabezados de seguridad básicos. Sin Content-Security-Policy por ahora:
-// las fotos vienen de Supabase y hay estilos en línea; se agrega con calma y probando.
+// SEG-005: encabezados de seguridad. La política de contenido (2026-12-02) deja pasar lo que la app usa de verdad:
+// fotos de Supabase (https), estilos en línea, el script de arranque de Next y Turnstile de Cloudflare.
+const dev = process.env.NODE_ENV !== "production";
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join("; ");
 const encabezados = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Frame-Options", value: "DENY" }, // nadie puede meter el panel en un iframe para engañar al dueño
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

@@ -8,7 +8,7 @@
   --tinta-2: var(--ink);
   --gris: var(--ink-muted);
   --linea: var(--border);
-  --verde: var(--brand);
+  --verde: var(--brand-strong);
   --verde-osc: var(--brand-strong);
   --verde-claro: #e3f3e9;
   --wa-burbuja: #d9fdd3;
@@ -388,3 +388,7 @@
   /* QA 2026-11-27: aún quedaban transiciones (pasos de la demo, enlaces). Con «reducir movimiento» no se mueve nada */
   .lp, .lp * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Beta: un solo plan, centrado */
+.beta { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--verde) 22%, var(--linea)); border-radius: 999px; background: var(--crema-2); color: var(--verde-osc); font: 700 .62rem/1.4 var(--display); letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+.planesUno { grid-template-columns: minmax(0, 520px) !important; justify-content: center; margin-inline: auto; }

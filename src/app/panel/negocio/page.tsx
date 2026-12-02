@@ -59,6 +59,18 @@ export default async function PanelNegocio({ searchParams }: { searchParams: Pro
         </label>
       </div>
 
+      {n.seguimiento !== undefined && (
+        <div className="card" id="seguimiento" style={{ scrollMarginTop: 80 }}>
+          <h3>Seguimiento del pedido <span className="pill">Beta</span></h3>
+          <input type="hidden" name="seguimiento_present" value="1" />
+          <label className="check"><input type="checkbox" name="seguimiento" defaultChecked={Boolean(n.seguimiento)} /> Mis clientes ven su número de pedido y cuándo está listo</label>
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            El pedido te sigue llegando por WhatsApp, ahora con su número. Además aparece en «Pedidos», donde lo marcas «Preparando» y «Listo» para que tu cliente lo vea en su celular.
+            Si lo apagas, todo queda como antes: solo WhatsApp.
+          </p>
+        </div>
+      )}
+
       <BotonEnviar className="btn btn-p btn-block">Guardar</BotonEnviar>
     </form>
 

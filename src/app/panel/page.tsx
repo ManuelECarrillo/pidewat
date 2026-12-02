@@ -18,18 +18,20 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const hace30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const hace7 = Date.now() - 7 * 86_400_000;
 
-  const [{ data: pedidos }, { count: productos }, { data: mesa }] = await Promise.all([
-    sb.from("order_events").select("total, items, created_at").eq("business_id", negocio.id).gte("created_at", hace30).order("created_at", { ascending: false }).limit(2000),
+  const hace7iso = new Date(hace7).toISOString();
+  const eventos = () => sb.from("order_events").select("id", { count: "exact", head: true }).eq("business_id", negocio.id);
+  const ordenes = () => sb.from("orders").select("id", { count: "exact", head: true }).eq("business_id", negocio.id).neq("estado", "cancelado");
+  // Las cifras se cuentan en la base; solo se bajan los 300 pedidos más nuevos de cada tipo para «Lo que más te piden»
+  const [{ count: wa30 }, { count: wa7 }, { count: num30 }, { count: num7 }, { count: productos }, { data: pedidos }, { data: mesa }] = await Promise.all([
+    eventos().gte("created_at", hace30),
+    eventos().gte("created_at", hace7iso),
+    ordenes().gte("created_at", hace30),
+    ordenes().gte("created_at", hace7iso),
     sb.from("products").select("id", { count: "exact", head: true }).eq("business_id", negocio.id),
-    negocio.cocina
-      ? sb.from("orders").select("total, items, created_at").eq("business_id", negocio.id).neq("estado", "cancelado").gte("created_at", hace30).limit(2000)
-      : Promise.resolve({ data: [] as { total: number; items: unknown; created_at: string }[] }),
+    sb.from("order_events").select("items").eq("business_id", negocio.id).gte("created_at", hace30).order("created_at", { ascending: false }).limit(300),
+    sb.from("orders").select("items").eq("business_id", negocio.id).neq("estado", "cancelado").gte("created_at", hace30).order("created_at", { ascending: false }).limit(300),
   ]);
-  const pedidosWhatsapp = pedidos || [];
-  const pedidosMesa = mesa || [];
-  const lista = [...pedidosWhatsapp, ...pedidosMesa];
-  const semana = pedidosWhatsapp.filter((p) => new Date(p.created_at).getTime() > hace7);
-  const semanaMesa = pedidosMesa.filter((p) => new Date(p.created_at).getTime() > hace7);
+  const lista = [...(pedidos || []), ...(mesa || [])];
 
   const conteo = new Map<string, number>();
   for (const p of lista) for (const l of (p.items as { nombre: string; cantidad: number }[]) || []) conteo.set(l.nombre, (conteo.get(l.nombre) || 0) + l.cantidad);
@@ -71,6 +73,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           <BotonEnviar>Agregar platillo</BotonEnviar>
         </FormularioConAviso>
         <div className="acciones-diarias-enlaces">
+          <Link className="btn btn-p" href="/panel/pedidos/nuevo">Tomar pedido</Link>
           <Link className="btn" href="/panel/menu#precios">Cambiar precio</Link>
           <Link className="btn" href="/panel/menu#disponibilidad">Marcar agotado</Link>
           <Link className="btn" href="/panel/menu#agregar">Agregar detalles o foto</Link>
@@ -88,16 +91,16 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             <section className="resumen-pedido" aria-label="Pedidos enviados a WhatsApp">
               <p className="small"><strong>Enviados a tu WhatsApp</strong> <span className="muted">(sin confirmar)</span></p>
               <div className="row resumen-pedido-cifras">
-                <div><div className="kpi">{semana.length}</div><div className="small muted">últimos 7 días</div></div>
-                <div><div className="kpi">{pedidosWhatsapp.length}</div><div className="small muted">últimos 30 días</div></div>
+                <div><div className="kpi">{wa7 ?? 0}</div><div className="small muted">últimos 7 días</div></div>
+                <div><div className="kpi">{wa30 ?? 0}</div><div className="small muted">últimos 30 días</div></div>
               </div>
             </section>
-            {(negocio.cocina || pedidosMesa.length > 0) && (
-              <section className="resumen-pedido" aria-label="Pedidos de mesa en cocina">
-                <p className="small"><strong>En cocina</strong></p>
+            {(num30 ?? 0) > 0 && (
+              <section className="resumen-pedido" aria-label="Pedidos con número">
+                <p className="small"><strong>Con número</strong> <span className="muted">(en «Pedidos»)</span></p>
                 <div className="row resumen-pedido-cifras">
-                  <div><div className="kpi">{semanaMesa.length}</div><div className="small muted">últimos 7 días</div></div>
-                  <div><div className="kpi">{pedidosMesa.length}</div><div className="small muted">últimos 30 días</div></div>
+                  <div><div className="kpi">{num7 ?? 0}</div><div className="small muted">últimos 7 días</div></div>
+                  <div><div className="kpi">{num30 ?? 0}</div><div className="small muted">últimos 30 días</div></div>
                 </div>
               </section>
             )}

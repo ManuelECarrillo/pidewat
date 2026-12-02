@@ -11,6 +11,7 @@ export default function FormEntrar({ sig }: { sig?: string }) {
   const router = useRouter();
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
+  const [ver, setVer] = useState(false);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const [tocado, setTocado] = useState(false);
@@ -32,11 +33,14 @@ export default function FormEntrar({ sig }: { sig?: string }) {
     <form onSubmit={entrar} className="card">
       <label className="f">Correo
         <input className="i" type="email" autoComplete="email" required value={correo} onChange={(e) => setCorreo(e.target.value)}
-          onBlur={() => setTocado(true)} aria-invalid={correoMal || undefined} aria-describedby={correoMal ? "correo-ayuda" : undefined} />
-        {correoMal && <span id="correo-ayuda" className="small" style={{ color: "var(--bad)" }}>Revisa tu correo: parece que le falta algo (ejemplo: nombre@gmail.com).</span>}
+          onBlur={() => setTocado(true)} aria-invalid={correoMal || undefined} aria-describedby={correoMal ? "error-correo" : undefined} />
+        {correoMal && <span id="error-correo" className="small" role="alert" style={{ color: "var(--bad)" }}>Revisa tu correo: parece que le falta algo (ejemplo: nombre@gmail.com).</span>}
       </label>
       <label className="f">Contraseña
-        <input className="i" type="password" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
+        <span className="row" style={{ gap: 8 }}>
+          <input className="i grow" type={ver ? "text" : "password"} autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} style={{ minWidth: 0 }} />
+          <button type="button" className="btn btn-sm" onClick={() => setVer(!ver)} aria-pressed={ver}>{ver ? "Ocultar" : "Ver"}</button>
+        </span>
       </label>
       {error && <p role="alert" style={{ color: "var(--bad)" }}>{error}</p>}
       <button className="btn btn-p btn-block" disabled={cargando}>{cargando ? "Entrando…" : "Entrar"}</button>

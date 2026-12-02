@@ -1,7 +1,16 @@
 "use client";
 
-// En el menú público abierto desde el panel: regresa al panel sin salirse de la app instalada.
-export default function BotonVolver({ a }: { a: "/panel" | "/admin" }) {
+import { useEffect, useState } from "react";
+
+// En el menú público abierto desde el panel (el link trae ?desde=panel|admin): regresa sin salirse de la app instalada.
+// El parámetro se lee aquí, en el navegador, para que la página del menú se pueda servir de caché.
+export default function BotonVolver() {
+  const [a, setA] = useState<"/panel" | "/admin" | null>(null);
+  useEffect(() => {
+    const desde = new URLSearchParams(window.location.search).get("desde");
+    if (desde === "panel" || desde === "admin") setA(desde === "admin" ? "/admin" : "/panel");
+  }, []);
+  if (!a) return null;
   const volver = () => {
     if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) window.history.back();
     else window.location.href = a;
