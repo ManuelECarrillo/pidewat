@@ -171,8 +171,10 @@ input.i[aria-invalid="true"], textarea.i[aria-invalid="true"] { border-color: va
 .portada { height: 150px; overflow: hidden; background: var(--c); }
 .portada > img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .cabecera { margin-top: -44px; position: relative; }
-.cabecera-local { display: flex; align-items: end; gap: var(--space-3); }
-.cabecera-local-info { min-width: 0; padding-bottom: var(--space-1); }
+/* Claude (QA 2026-12-02): el logo se monta 44 px sobre la portada, pero el nombre y los chips empiezan debajo de ella;
+   alineados abajo, un nombre largo subía sobre el color de portada (negro sobre rojo en Dante) y no se leía. */
+.cabecera-local { display: flex; align-items: flex-start; gap: var(--space-3); }
+.cabecera-local-info { min-width: 0; padding-top: 52px; }
 .cabecera-local h1 { margin: 0; font-size: clamp(1.4rem, 6vw, 1.75rem); overflow-wrap: anywhere; }
 .cabecera-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .logo {

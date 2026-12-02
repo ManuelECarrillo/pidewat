@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { guardarUtm, leerUtm, medir } from "@/lib/medicion";
 import Link from "next/link";
 import Antirrobot from "@/components/Antirrobot";
@@ -16,7 +16,11 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
   const [giro, setGiro] = useState("");
   const [local, setLocal] = useState<"" | "sin-mesas" | "con-mesas">("");
   const [utm, setUtm] = useState("{}");
+  const camposRef = useRef<Record<string, HTMLInputElement | null>>({});
   useEffect(() => { guardarUtm(); setUtm(JSON.stringify(leerUtm())); medir("registro_inicio", { unaVez: true, detalle: plan }); }, [plan]);
+  useEffect(() => {
+    if (r && !r.ok && r.campo) camposRef.current[r.campo]?.focus();
+  }, [r]);
 
   if (r?.ok && r.revisaCorreo) {
     return <RevisaCorreo correo={r.revisaCorreo} fallo={r.error === "envio"} />;
@@ -52,29 +56,29 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
       <input type="hidden" name="local" value={local} />
       <Antirrobot />
       <label className="f">Nombre de tu negocio
-        <input className="i" name="negocio" required maxLength={80} autoComplete="organization" placeholder="Ej. Tacos El Güero" aria-invalid={Boolean(err("negocio"))} />
-        {err("negocio") && <span className="error-campo">{err("negocio")}</span>}
+        <input ref={(input) => { camposRef.current.negocio = input; }} className="i" name="negocio" required maxLength={80} autoComplete="organization" placeholder="Ej. Tacos El Güero" aria-invalid={Boolean(err("negocio"))} aria-describedby={err("negocio") ? "error-negocio" : undefined} />
+        {err("negocio") && <span className="error-campo" id="error-negocio" role="alert">{err("negocio")}</span>}
       </label>
       <label className="f">Tu nombre
-        <input className="i" name="nombre" required maxLength={60} autoComplete="name" aria-invalid={Boolean(err("nombre"))} />
-        {err("nombre") && <span className="error-campo">{err("nombre")}</span>}
+        <input ref={(input) => { camposRef.current.nombre = input; }} className="i" name="nombre" required maxLength={60} autoComplete="name" aria-invalid={Boolean(err("nombre"))} aria-describedby={err("nombre") ? "error-nombre" : undefined} />
+        {err("nombre") && <span className="error-campo" id="error-nombre" role="alert">{err("nombre")}</span>}
       </label>
       <label className="f">Tu WhatsApp <span className="h">10 dígitos. {alta ? "Aquí te llegan los pedidos de tus clientes." : "Por aquí te escribimos."}</span>
-        <input className="i" name="whatsapp" required inputMode="tel" autoComplete="tel-national" placeholder="618 123 4567" aria-invalid={Boolean(err("whatsapp"))} />
-        {err("whatsapp") && <span className="error-campo">{err("whatsapp")}</span>}
+        <input ref={(input) => { camposRef.current.whatsapp = input; }} className="i" name="whatsapp" required inputMode="tel" autoComplete="tel-national" placeholder="618 123 4567" aria-invalid={Boolean(err("whatsapp"))} aria-describedby={err("whatsapp") ? "error-whatsapp" : undefined} />
+        {err("whatsapp") && <span className="error-campo" id="error-whatsapp" role="alert">{err("whatsapp")}</span>}
       </label>
       {alta && (
         <>
           <label className="f">Tu correo <span className="h">Con este entras a tu panel.</span>
-            <input className="i" name="correo" type="email" required maxLength={120} autoComplete="email" inputMode="email" aria-invalid={Boolean(err("correo"))} />
-            {err("correo") && <span className="error-campo">{err("correo")}</span>}
+            <input ref={(input) => { camposRef.current.correo = input; }} className="i" name="correo" type="email" required maxLength={120} autoComplete="email" inputMode="email" aria-invalid={Boolean(err("correo"))} aria-describedby={err("correo") ? "error-correo" : undefined} />
+            {err("correo") && <span className="error-campo" id="error-correo" role="alert">{err("correo")}</span>}
           </label>
           <label className="f">Crea tu contraseña <span className="h">Mínimo 8 caracteres.</span>
             <span className="row" style={{ gap: 8 }}>
-              <input className="i grow" name="clave" type={ver ? "text" : "password"} required minLength={8} maxLength={72} autoComplete="new-password" aria-invalid={Boolean(err("clave"))} style={{ minWidth: 0 }} />
+              <input ref={(input) => { camposRef.current.clave = input; }} className="i grow" name="clave" type={ver ? "text" : "password"} required minLength={8} maxLength={72} autoComplete="new-password" aria-invalid={Boolean(err("clave"))} aria-describedby={err("clave") ? "error-clave" : undefined} style={{ minWidth: 0 }} />
               <button type="button" className="btn btn-sm" onClick={() => setVer(!ver)} aria-pressed={ver}>{ver ? "Ocultar" : "Ver"}</button>
             </span>
-            {err("clave") && <span className="error-campo">{err("clave")}</span>}
+            {err("clave") && <span className="error-campo" id="error-clave" role="alert">{err("clave")}</span>}
           </label>
         </>
       )}
@@ -103,11 +107,11 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
         </label>
       )}
       <label className="check" style={{ alignItems: "flex-start" }}>
-        <input type="checkbox" name="privacidad" />
+        <input ref={(input) => { camposRef.current.privacidad = input; }} type="checkbox" name="privacidad" aria-describedby={err("privacidad") ? "error-privacidad" : undefined} />
         <span className="small">{alta ? "Acepto el aviso de privacidad de Pidewat." : "Acepto que Pidewat use estos datos solo para contactarme por WhatsApp sobre mi demostración."} <a href="/privacidad">Aviso de privacidad</a></span>
       </label>
-      {err("privacidad") && <p className="error-campo">{err("privacidad")}</p>}
-      {r && !r.ok && !r.campo && <div className="alerta alerta-bad" style={{ marginBottom: 12 }}>{r.error}</div>}
+      {err("privacidad") && <p className="error-campo" id="error-privacidad" role="alert">{err("privacidad")}</p>}
+      {r && !r.ok && !r.campo && <div className="alerta alerta-bad" role="alert" style={{ marginBottom: 12 }}>{r.error}</div>}
       <button className="btn btn-p btn-block" disabled={pendiente} style={{ padding: 14, fontSize: "1.05rem" }}>
         {pendiente ? (alta ? "Creando tu cuenta…" : "Enviando…") : alta ? "Crear mi menú gratis" : "Solicitar demostración"}
       </button>

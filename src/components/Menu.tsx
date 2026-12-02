@@ -153,6 +153,16 @@ export default function Menu({
   const [enviando, setEnviando] = useState(false);
   const [errorCocina, setErrorCocina] = useState(false);
   const [mostrarErrores, setMostrarErrores] = useState(false);
+  useEffect(() => {
+    const alMostrarPagina = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setEnviando(false);
+        setAbierto(false);
+      }
+    };
+    window.addEventListener("pageshow", alMostrarPagina);
+    return () => window.removeEventListener("pageshow", alMostrarPagina);
+  }, []);
   const errorDireccion = !mostrador && tipo === "domicilio" && !direccion.trim();
   const errorMesa = aCocina && tipo === "mesa" && !mesa.trim();
   const errorNombre = !mostrador && !nombre.trim();
