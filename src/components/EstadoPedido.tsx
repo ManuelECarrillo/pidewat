@@ -36,6 +36,7 @@ export default function EstadoPedido({ id, numero, mesa, tipo = "mesa", estadoIn
   const estadoAnterior = useRef(estadoInicial);
 
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent("pidewat:estado", { detail: estado }));
     if (estado === "listo" && estadoAnterior.current !== "listo") {
       setAcabaDeQuedarListo(true);
       const quitarAviso = window.setTimeout(() => setAcabaDeQuedarListo(false), 4_000);

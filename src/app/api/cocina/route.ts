@@ -19,10 +19,11 @@ export async function GET() {
   if (!negocio) return NextResponse.json({ ok: false }, { status: 403 });
   const desde = new Date(Date.now() - 16 * 3_600_000).toISOString();
   const consulta = (cols: string) => sb.from("orders").select(cols)
-    .eq("business_id", negocio.id).gte("created_at", desde).order("created_at", { ascending: true }).limit(200);
+    .eq("business_id", negocio.id).gte("created_at", desde).order("created_at", { ascending: false }).limit(200);
   let { data, error } = await consulta(`${COLUMNAS}, origen`);
   if (error) ({ data } = await consulta(COLUMNAS)); // aún sin la columna origen (migración 2026-12-02)
-  return NextResponse.json({ ok: true, ordenes: data || [] }, { headers: { "Cache-Control": "no-store" } });
+  // Se piden los 200 más nuevos (si hubiera más, nunca se esconden los recientes) y se entregan del más viejo al más nuevo
+  return NextResponse.json({ ok: true, ordenes: [...(data || [])].reverse() }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {

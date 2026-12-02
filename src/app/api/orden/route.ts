@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServidor } from "@/lib/supabase/servidor";
 
 const MAX_POR_MINUTO = 20;
-const MAX_ABIERTOS = 8;
+const MAX_ABIERTOS = 30; // por wifi y negocio en 3 h: frena a un robot sin bloquear un local lleno
 const MAX_POR_PERSONA = 10; // en un local varios clientes comparten el wifi (misma IP)
 const txt = (x: unknown, max: number) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, max) || null;
 const no = (motivo: string, status = 400) => NextResponse.json({ ok: false, motivo }, { status });
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
   if (ip_hash) {
     const { count: c } = await sb.from("orders").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).gte("created_at", haceUnMinuto);
     if ((c ?? 0) >= MAX_POR_PERSONA) return no("muchos", 429);
-    // Y pedidos sin atender de la misma persona: un cliente real no tiene 8 pedidos «nuevos» a la vez
+    // Y pedidos sin atender de la misma persona: ni un local lleno junta 30 pedidos «nuevos» desde el mismo wifi
     const { count: abiertos } = await sb.from("orders").select("id", { count: "exact", head: true })
       .eq("ip_hash", ip_hash).eq("business_id", n.id).eq("estado", "nuevo").gte("created_at", new Date(Date.now() - 3 * 3_600_000).toISOString());
     if ((abiertos ?? 0) >= MAX_ABIERTOS) return no("muchos", 429);

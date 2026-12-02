@@ -4,18 +4,25 @@ import { useEffect, useState } from "react";
 
 // Último paso del pedido con seguimiento: el cliente manda su pedido (ya con número) por WhatsApp.
 // El enlace lo dejó el menú en este mismo celular; si no está (otra pestaña, enlace compartido), no se muestra nada.
-export default function EnviarWhatsapp({ id, numero }: { id: string; numero: number }) {
+export default function EnviarWhatsapp({ id, numero, estadoInicial }: { id: string; numero: number; estadoInicial: string }) {
+  const [estado, setEstado] = useState(estadoInicial);
   const [enlace, setEnlace] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
 
   useEffect(() => {
     try {
-      setEnlace(sessionStorage.getItem(`pidewat:wa:${id}`));
+      const g = JSON.parse(localStorage.getItem(`pidewat:wa:${id}`) || "null");
+      if (g?.u && Date.now() - Number(g.t) < 12 * 3_600_000) setEnlace(String(g.u));
       setEnviado(localStorage.getItem(`pidewat:enviado:${id}`) === "1");
     } catch {}
+    // La barra de estado avisa cuando el negocio mueve el pedido
+    const oir = (e: Event) => setEstado(String((e as CustomEvent).detail));
+    window.addEventListener("pidewat:estado", oir);
+    return () => window.removeEventListener("pidewat:estado", oir);
   }, [id]);
 
-  if (!enlace) return null;
+  // Si el negocio ya lo está preparando (o ya está listo), ya lo tiene: no hace falta pedirle que lo mande
+  if (!enlace || estado !== "nuevo") return null;
   const marcar = () => {
     setEnviado(true);
     try { localStorage.setItem(`pidewat:enviado:${id}`, "1"); } catch {}

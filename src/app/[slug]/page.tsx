@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BotonVolver from "@/components/BotonVolver";
+import { ChipAbierto, ProximaApertura } from "@/components/EstadoAbierto";
 import Menu from "@/components/Menu";
 import { categoriasDemo, negocioDemo, productosDemo } from "@/lib/demo";
 import { estadoNegocio } from "@/lib/estado";
 import { siteUrl } from "@/lib/formato";
 import { tintaContraste } from "@/lib/contraste";
-import { abiertoAhora, proximaApertura } from "@/lib/horario";
+import { abiertoAhora } from "@/lib/horario";
 import { SLUGS_RESERVADOS } from "@/lib/planes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseConfigurado, supabasePublico } from "@/lib/supabase/publico";
@@ -39,7 +40,10 @@ async function cargar(slug: string) {
   // Mientras no se corra la migración del seguimiento (2026-12-02), el menú sigue igual que antes
   if (error) ({ data: negocio, error } = await sb.from("businesses").select(COLUMNAS_MENU.replace(", seguimiento", "")).eq("slug", slug).maybeSingle<NegocioMenu>());
   // Mientras no se corra la migración del horario (2026-10-30-horario.sql), el menú sigue funcionando sin él
-  if (error) ({ data: negocio } = await sb.from("businesses").select(COLUMNAS_MENU.replace(/, horario.*$/, "")).eq("slug", slug).maybeSingle<NegocioMenu>());
+  if (error) ({ data: negocio, error } = await sb.from("businesses").select(COLUMNAS_MENU.replace(/, horario.*$/, "")).eq("slug", slug).maybeSingle<NegocioMenu>());
+  // Si la base falló, se lanza el error: así Next conserva la última página buena en vez de guardar un «no existe»
+  // (un QR impreso nunca debe dar 404 por una caída momentánea). null solo cuando de verdad no hay ese negocio.
+  if (error) throw new Error(`menu ${slug}: ${error.message}`);
   if (!negocio) return null;
   const [{ data: cobro }, { data: categorias }, { data: productos }] = await Promise.all([
     // Si está en pausa se decide aquí en el servidor; esas fechas nunca llegan al navegador
@@ -76,7 +80,6 @@ export default async function PaginaNegocio({ params }: Props) {
   const link = `${siteUrl().replace(/^https?:\/\//, "")}/${negocio.slug}`;
   const inicial = negocio.name.trim().charAt(0).toUpperCase();
   const cerrado = Boolean(negocio.horario && !abiertoAhora(negocio.horario));
-  const siguienteApertura = cerrado && negocio.horario ? proximaApertura(negocio.horario) : null;
   const tinta = tintaContraste(negocio.color);
   const mapa = negocio.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(negocio.address)}` : null;
 
@@ -94,14 +97,12 @@ export default async function PaginaNegocio({ params }: Props) {
           <div className="cabecera-local-info">
             <h1>{negocio.name}</h1>
             <div className="cabecera-chips">
-              <span className={`estado-menu ${cerrado ? "cerrado" : "abierto"}`} role="status">
-                <IconoEstado abierto={!cerrado} />{cerrado ? "Cerrado" : "Abierto ahora"}
-              </span>
+              <ChipAbierto horario={negocio.horario} inicial={cerrado} />
               {negocio.hours && <span className="horario-menu"><IconoEstado abierto /><span>{negocio.hours}</span></span>}
             </div>
           </div>
         </div>
-        {siguienteApertura && <p className="horario-proximo">{siguienteApertura}</p>}
+        <ProximaApertura horario={negocio.horario} inicial={cerrado} />
         {negocio.description && <p className="muted">{negocio.description}</p>}
         {negocio.address && mapa && <div className="direccion-menu"><span>{negocio.address}</span><a className="como-llegar" href={mapa} target="_blank" rel="noopener noreferrer" aria-label={`Cómo llegar a ${negocio.name}`}><IconoUbicacion />Cómo llegar</a></div>}
       </div>

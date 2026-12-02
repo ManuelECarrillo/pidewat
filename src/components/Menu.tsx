@@ -58,7 +58,7 @@ export default function Menu({
     ...(negocio.accepts_pickup ? (["recoger"] as Tipo[]) : []),
     ...(negocio.accepts_delivery ? (["domicilio"] as Tipo[]) : []),
   ];
-  const [tipo, setTipo] = useState<Tipo>(tipos[0] || "recoger");
+  const [tipo, setTipo] = useState<Tipo>((mostrador && tipos.includes("recoger") ? "recoger" : tipos[0]) || "recoger");
   const [mesa, setMesa] = useState("");
   // QR de mesa: el link trae ?mesa=7. Se lee aquí, en el celular, para que el menú se pueda servir de caché.
   useEffect(() => {
@@ -163,10 +163,10 @@ export default function Menu({
   const itemsServidor = () => entradas.map((e) => ({ id: e.id, cantidad: e.n, ...(e.o ? { o: e.o } : {}), ...(e.sin.length ? { sin: e.sin } : {}) }));
 
   // Una clave por pedido: si se corta la conexión y el cliente vuelve a tocar, no se crea otro pedido.
-  // Cambia solo cuando cambia el carrito.
+  // Cambia cuando cambia el carrito o los datos del pedido (tipo, mesa, nombre, notas).
   const claveEnvio = useRef<{ carrito: string; clave: string } | null>(null);
   function clavePedido() {
-    const firma = JSON.stringify(carrito);
+    const firma = JSON.stringify([carrito, tipo, tipo === "mesa" ? mesa.trim() : "", nombre.trim(), notas.trim()]);
     if (claveEnvio.current?.carrito !== firma) claveEnvio.current = { carrito: firma, clave: crypto.randomUUID() };
     return claveEnvio.current.clave;
   }
@@ -184,7 +184,8 @@ export default function Menu({
         }),
       });
       const d = await r.json();
-      if (!d.ok) throw new Error(d.motivo);
+      // El servidor contestó que no: seguro no se guardó (distinto de una red que se cortó a medias)
+      if (!d.ok) throw Object.assign(new Error(String(d.motivo)), { rechazado: true });
       return { id: d.id, numero: d.numero };
     } finally {
       clearTimeout(espera);
@@ -217,22 +218,28 @@ export default function Menu({
     if (enviando) return;
     setEnviando(true);
     try {
-      const o = await guardarOrden(8_000);
+      // Con red lenta el pedido pudo guardarse aunque no llegara la respuesta: se reintenta con la misma clave
+      // (el servidor regresa el mismo pedido, no crea otro) antes de rendirse.
+      let o: { id: string; numero: number };
+      try { o = await guardarOrden(8_000); }
+      catch (e) { if ((e as { rechazado?: boolean }).rechazado) throw e; o = await guardarOrden(10_000); }
       const destino = `/${negocio.slug}/pedido/${o.id}`;
       const wa = linkWhatsapp(negocio.whatsapp, textoWhatsapp({ numero: o.numero, seguimiento: `https://${link}/pedido/${o.id}` }));
-      try { sessionStorage.setItem(`pidewat:wa:${o.id}`, wa); } catch {}
+      // En localStorage: el botón de enviar sigue ahí si recarga o vuelve desde «Ver cómo va»
+      try { localStorage.setItem(`pidewat:wa:${o.id}`, JSON.stringify({ u: wa, t: Date.now() })); } catch {}
       recordarPedido(o);
       setCarrito({});
       window.location.href = destino;
-    } catch {
+    } catch (e) {
       setEnviando(false);
-      enviarPorWhatsapp();
+      // Si la red falló dos veces, quizá sí se guardó: no se cuenta otra vez en las estadísticas
+      enviarPorWhatsapp(!(e as { rechazado?: boolean }).rechazado);
     }
   }
 
-  function enviarPorWhatsapp() {
+  function enviarPorWhatsapp(sinContar = false) {
     const texto = textoWhatsapp();
-    if (negocio.id !== "demo") {
+    if (negocio.id !== "demo" && !sinContar) {
       const cuerpo = JSON.stringify({ business_id: negocio.id, order_type: tipo, items: itemsServidor() });
       try { navigator.sendBeacon("/api/pedido", new Blob([cuerpo], { type: "application/json" })); } catch {}
     }

@@ -29,7 +29,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ slug:
           <strong>{n.name}</strong>
         </header>
 
-        <EnviarWhatsapp id={o.id} numero={o.numero} />
+        <EnviarWhatsapp id={o.id} numero={o.numero} estadoInicial={o.estado} />
 
         <EstadoPedido id={o.id} numero={o.numero} mesa={o.mesa} tipo={o.tipo} estadoInicial={o.estado} />
 
