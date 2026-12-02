@@ -103,7 +103,7 @@ export default async function PaginaNegocio({ params }: Props) {
         </div>
         {siguienteApertura && <p className="horario-proximo">{siguienteApertura}</p>}
         {negocio.description && <p className="muted">{negocio.description}</p>}
-        {negocio.address && mapa && <div className="direccion-menu"><span>{negocio.address}</span><a className="como-llegar" href={mapa} aria-label={`Cómo llegar a ${negocio.name}`}><IconoUbicacion />Cómo llegar</a></div>}
+        {negocio.address && mapa && <div className="direccion-menu"><span>{negocio.address}</span><a className="como-llegar" href={mapa} target="_blank" rel="noopener noreferrer" aria-label={`Cómo llegar a ${negocio.name}`}><IconoUbicacion />Cómo llegar</a></div>}
       </div>
 
       {d.activo ? (
