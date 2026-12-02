@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import EnviarWhatsapp from "@/components/EnviarWhatsapp";
 import EstadoPedido from "@/components/EstadoPedido";
 import { dinero } from "@/lib/formato";
 import { UUID } from "@/lib/lineasServidor";
@@ -20,14 +21,16 @@ export default async function PaginaPedido({ params }: { params: Promise<{ slug:
   const items = (o.items || []) as Linea[];
 
   return (
-    <main className={`pedido-seguimiento${o.tipo === "recoger" ? " pedido-para-llevar" : ""}`} style={{ ["--c" as string]: n.color }}>
+    <main className={`pedido-seguimiento${o.tipo !== "mesa" ? " pedido-para-llevar" : ""}`} style={{ ["--c" as string]: n.color }}>
       <div className="wrap pedido-wrap">
         <header className="pedido-local">
           <p>Seguimiento de tu pedido</p>
           <strong>{n.name}</strong>
         </header>
 
-        <EstadoPedido id={o.id} numero={o.numero} mesa={o.mesa} paraLlevar={o.tipo === "recoger"} estadoInicial={o.estado} />
+        <EnviarWhatsapp id={o.id} numero={o.numero} />
+
+        <EstadoPedido id={o.id} numero={o.numero} mesa={o.mesa} tipo={o.tipo} estadoInicial={o.estado} />
 
         <section className="card pedido-detalle" aria-labelledby="detalle-titulo">
           <div className="pedido-detalle-cabecera">
@@ -59,7 +62,7 @@ export default async function PaginaPedido({ params }: { params: Promise<{ slug:
         </section>
 
         <nav className="pedido-acciones" aria-label="Acciones del pedido">
-          <a className="btn btn-p" href={`/${n.slug}?mesa=${encodeURIComponent(o.mesa || "")}`}>Pedir algo más</a>
+          <a className="btn btn-p" href={o.mesa ? `/${n.slug}?mesa=${encodeURIComponent(o.mesa)}` : `/${n.slug}`}>Pedir algo más</a>
           <a className="btn" href={`https://wa.me/${n.whatsapp}`}>Escribir al negocio</a>
         </nav>
       </div>

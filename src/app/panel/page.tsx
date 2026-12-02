@@ -21,9 +21,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const [{ data: pedidos }, { count: productos }, { data: mesa }] = await Promise.all([
     sb.from("order_events").select("total, items, created_at").eq("business_id", negocio.id).gte("created_at", hace30).order("created_at", { ascending: false }).limit(2000),
     sb.from("products").select("id", { count: "exact", head: true }).eq("business_id", negocio.id),
-    negocio.cocina
-      ? sb.from("orders").select("total, items, created_at").eq("business_id", negocio.id).neq("estado", "cancelado").gte("created_at", hace30).limit(2000)
-      : Promise.resolve({ data: [] as { total: number; items: unknown; created_at: string }[] }),
+    sb.from("orders").select("total, items, created_at").eq("business_id", negocio.id).neq("estado", "cancelado").gte("created_at", hace30).limit(2000),
   ]);
   const pedidosWhatsapp = pedidos || [];
   const pedidosMesa = mesa || [];
@@ -71,6 +69,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           <BotonEnviar>Agregar platillo</BotonEnviar>
         </FormularioConAviso>
         <div className="acciones-diarias-enlaces">
+          <Link className="btn btn-p" href="/panel/pedidos/nuevo">Tomar pedido</Link>
           <Link className="btn" href="/panel/menu#precios">Cambiar precio</Link>
           <Link className="btn" href="/panel/menu#disponibilidad">Marcar agotado</Link>
           <Link className="btn" href="/panel/menu#agregar">Agregar detalles o foto</Link>
@@ -92,9 +91,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 <div><div className="kpi">{pedidosWhatsapp.length}</div><div className="small muted">últimos 30 días</div></div>
               </div>
             </section>
-            {(negocio.cocina || pedidosMesa.length > 0) && (
-              <section className="resumen-pedido" aria-label="Pedidos de mesa en cocina">
-                <p className="small"><strong>En cocina</strong></p>
+            {pedidosMesa.length > 0 && (
+              <section className="resumen-pedido" aria-label="Pedidos con número">
+                <p className="small"><strong>Con número</strong> <span className="muted">(en «Pedidos»)</span></p>
                 <div className="row resumen-pedido-cifras">
                   <div><div className="kpi">{semanaMesa.length}</div><div className="small muted">últimos 7 días</div></div>
                   <div><div className="kpi">{pedidosMesa.length}</div><div className="small muted">últimos 30 días</div></div>

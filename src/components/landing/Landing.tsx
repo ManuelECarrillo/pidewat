@@ -10,10 +10,9 @@ import Revelar from "./Revelar";
 import s from "./Landing.module.css";
 
 // Landing comercial de Pidewat: le habla al dueño de un negocio de comida.
-// Regla: aquí solo se anuncia lo que ya funciona. El plan Restaurante sale como "Próximamente".
+// Regla: aquí solo se anuncia lo que ya funciona. Pidewat está en beta con un solo plan (2026-12-02).
 
 const ESENCIAL = "/empezar?plan=esencial";
-const RESTAURANTE = "/empezar?plan=restaurante";
 
 const INCLUYE_ESENCIAL = [
   "Menú digital con tu logo y tus colores",
@@ -23,16 +22,9 @@ const INCLUYE_ESENCIAL = [
   "Pedidos ordenados a tu WhatsApp",
   "Tu QR listo para imprimir",
   "Panel para cambiar precios y agotados desde el celular",
+  "Anota en tu panel los pedidos que te hacen en persona",
+  "Tu cliente ve su número de pedido y cuándo está listo (beta)",
 ];
-const INCLUYE_RESTAURANTE = [
-  "Todo lo del plan Esencial",
-  "QR por mesa",
-  "Pedidos directo a cocina",
-  "Monitor de comandas",
-  "Estados de preparación",
-  "Seguimiento del pedido",
-];
-
 // Capturas tomadas del menú de demostración real (/demo), no de un diseño
 const CAPTURAS = [
   { src: "/landing/captura-menu.png", alt: "Menú digital de un negocio de antojitos en Pidewat", pie: "Tu menú, con tus categorías y precios" },
@@ -49,7 +41,6 @@ const PREGUNTAS = [
   { p: `¿Qué pasa después de los ${DIAS_PRUEBA} días?`, r: "Te avisamos antes. Si quieres seguir, activas tu mensualidad con Mercado Pago; nunca se cobra nada sin que tú lo autorices. Si no, tu menú se pausa y no pagas nada." },
   { p: "¿Cómo cancelo?", r: "Desde tu panel, cuando quieras. No hay plazos forzosos." },
   { p: "¿Necesito una computadora?", r: "No. Todo se maneja desde el celular." },
-  { p: "¿Cómo se activa el plan Restaurante?", r: "Está en pruebas. Pide una demostración y te avisamos en cuanto esté listo para tu negocio." },
 ];
 
 export default async function Landing() {
@@ -62,7 +53,7 @@ export default async function Landing() {
 
       <header className={s.barra}>
         <div className={s.contenedor}>
-          <Link href="/" className={s.marca} aria-label="Pidewat, inicio">Pide<span>wat</span></Link>
+          <Link href="/" className={s.marca} aria-label="Pidewat beta, inicio">Pide<span>wat</span><small className={s.beta}>beta</small></Link>
           <nav className={s.navLinks} aria-label="Secciones">
             <a href="#como-funciona">Cómo funciona</a>
             <a href="#demo">Demo</a>
@@ -190,7 +181,7 @@ export default async function Landing() {
               <p className={s.numero}>03 · Precios</p>
               <h2 id="t-precios" className={s.titulo}>Un precio claro al mes. Sin comisiones.</h2>
             </Revelar>
-            <div className={s.planes}>
+            <div className={`${s.planes} ${s.planesUno}`}>
               <Revelar className={`${s.plan} ${s.planDestacado}`}>
                 <div className={s.planCabeza}>
                   <h3>Pidewat Esencial</h3>
@@ -202,19 +193,6 @@ export default async function Landing() {
                   {INCLUYE_ESENCIAL.map((x) => <li key={x}>{x}</li>)}
                 </ul>
                 <BotonProbar href={ESENCIAL} origen="planes" className={`${s.botonPrincipal} ${s.botonAncho}`}>Probar {DIAS_PRUEBA} días gratis</BotonProbar>
-              </Revelar>
-              <Revelar className={`${s.plan} ${s.planProximo}`} retraso={120}>
-                <div className={s.planCabeza}>
-                  <h3>Pidewat Restaurante</h3>
-                  <span className={s.planProximamente}>Próximamente</span>
-                </div>
-                <p className={s.planPara}>Para establecimientos con mesas y cocina.</p>
-                <p className={s.precio}><strong>{dinero(PLANES.plus.mensual)}</strong> <span>MXN al mes</span></p>
-                <ul className={s.planLista}>
-                  {INCLUYE_RESTAURANTE.map((x) => <li key={x}>{x}</li>)}
-                </ul>
-                <p className={s.planAviso}>Todavía no se puede contratar: lo estamos probando. Pide una demostración y te avisamos.</p>
-                <Link href={RESTAURANTE} className={`${s.botonSecundario} ${s.botonAncho}`}>Solicitar demostración</Link>
               </Revelar>
             </div>
             <p className={s.condiciones}>

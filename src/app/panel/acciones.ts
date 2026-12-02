@@ -119,7 +119,9 @@ export async function guardarNegocio(f: FormData) {
     delivery_fee: num(f, "delivery_fee"),
     delivery_note: txt(f, "delivery_note", 200),
   };
-  const { error } = await sb.from("businesses").update(datos).eq("id", negocio.id);
+  // El interruptor de seguimiento va aparte: si aún no existe la columna (migración 2026-12-02), lo demás se guarda igual
+  let { error } = await sb.from("businesses").update(f.has("seguimiento_present") ? { ...datos, seguimiento: si(f, "seguimiento") } : datos).eq("id", negocio.id);
+  if (error) ({ error } = await sb.from("businesses").update(datos).eq("id", negocio.id));
   if (error) { // aún sin la columna horario: se guarda lo demás
     const { horario: _, ...sinHorario } = datos;
     await sb.from("businesses").update(sinHorario).eq("id", negocio.id);

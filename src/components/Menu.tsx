@@ -29,11 +29,13 @@ function textoSin(sin: string[], p?: Producto) {
 const notaLinea = (sin: string[], p?: Producto) => (ingredientesDe(p).length ? textoSin(sin, p) || "Con todo" : "");
 
 export default function Menu({
-  negocio, categorias, productos, mesaInicial, link,
+  negocio, categorias, productos, link, mostrador = false,
 }: {
-  negocio: NegocioMenu; categorias: Categoria[]; productos: Producto[]; mesaInicial?: string; link: string;
+  negocio: NegocioMenu; categorias: Categoria[]; productos: Producto[]; link: string;
+  // Mostrador: el dueño anota desde su panel el pedido de un cliente en persona o por teléfono
+  mostrador?: boolean;
 }) {
-  const clave = `pidewat:${negocio.slug}`;
+  const clave = `pidewat:${negocio.slug}${mostrador ? ":mostrador" : ""}`;
   const [carrito, setCarrito] = useState<Carrito>({});
   const [abierto, setAbierto] = useState(false);
   const [buscar, setBuscar] = useState("");
@@ -44,20 +46,26 @@ export default function Menu({
   const [cerrado, setCerrado] = useState<string | null>(null);
   useEffect(() => {
     const h = negocio.horario;
-    if (!h) return;
+    if (!h || mostrador) return; // el dueño puede anotar pedidos a cualquier hora
     const revisar = () => setCerrado(abiertoAhora(h) ? null : proximaApertura(h) || "Por ahora no está recibiendo pedidos");
     revisar();
     const t = setInterval(revisar, 60_000);
     return () => clearInterval(t);
-  }, [negocio.horario]);
+  }, [negocio.horario, mostrador]);
 
   const tipos: Tipo[] = [
     ...(negocio.accepts_table ? (["mesa"] as Tipo[]) : []),
     ...(negocio.accepts_pickup ? (["recoger"] as Tipo[]) : []),
     ...(negocio.accepts_delivery ? (["domicilio"] as Tipo[]) : []),
   ];
-  const [tipo, setTipo] = useState<Tipo>(mesaInicial && negocio.accepts_table ? "mesa" : tipos[0] || "recoger");
-  const [mesa, setMesa] = useState(mesaInicial || "");
+  const [tipo, setTipo] = useState<Tipo>(tipos[0] || "recoger");
+  const [mesa, setMesa] = useState("");
+  // QR de mesa: el link trae ?mesa=7. Se lee aquí, en el celular, para que el menú se pueda servir de caché.
+  useEffect(() => {
+    if (mostrador || !negocio.accepts_table) return;
+    const m = new URLSearchParams(window.location.search).get("mesa")?.trim().slice(0, 6);
+    if (m) { setMesa(m); setTipo("mesa"); }
+  }, [mostrador, negocio.accepts_table]);
   const [nombre, setNombre] = useState("");
   const [direccion, setDireccion] = useState("");
   const [notas, setNotas] = useState("");
@@ -67,13 +75,26 @@ export default function Menu({
     try {
       const g = JSON.parse(localStorage.getItem(clave) || "{}");
       if (g.carrito) setCarrito(g.carrito);
-      if (g.nombre) setNombre(g.nombre);
-      if (g.direccion) setDireccion(g.direccion);
+      if (g.nombre && !mostrador) setNombre(g.nombre);
+      if (g.direccion && !mostrador) setDireccion(g.direccion);
     } catch {}
-  }, [clave]);
+  }, [clave, mostrador]);
   useEffect(() => {
-    try { localStorage.setItem(clave, JSON.stringify({ carrito, nombre, direccion })); } catch {}
-  }, [clave, carrito, nombre, direccion]);
+    try { localStorage.setItem(clave, JSON.stringify(mostrador ? { carrito } : { carrito, nombre, direccion })); } catch {}
+  }, [clave, carrito, nombre, direccion, mostrador]);
+
+  // Último pedido con número hecho desde este celular: si cierra la pestaña, puede volver a ver cómo va
+  const [miPedido, setMiPedido] = useState<{ id: string; numero: number } | null>(null);
+  useEffect(() => {
+    if (mostrador) return;
+    try {
+      const u = JSON.parse(localStorage.getItem(`${clave}:ultimo`) || "null");
+      if (u?.id && Date.now() - Number(u.t) < 12 * 3_600_000) setMiPedido({ id: String(u.id), numero: Number(u.numero) });
+    } catch {}
+  }, [clave, mostrador]);
+  const recordarPedido = (o: { id: string; numero: number }) => {
+    try { localStorage.setItem(`${clave}:ultimo`, JSON.stringify({ ...o, t: Date.now() })); } catch {}
+  };
 
   const porId = useMemo(() => new Map(productos.map((p) => [p.id, p])), [productos]);
   const gruposDe = useMemo(() => {
@@ -126,13 +147,15 @@ export default function Menu({
 
   // Plan Restaurante: los pedidos para comer aquí (con mesa) y para recoger van directo a la pantalla de cocina.
   // A domicilio sigue por WhatsApp, porque hay que acordar la dirección y el envío.
-  const aCocina = Boolean(negocio.cocina) && (tipo === "mesa" || tipo === "recoger") && negocio.id !== "demo";
+  const aCocina = !mostrador && Boolean(negocio.cocina) && (tipo === "mesa" || tipo === "recoger") && negocio.id !== "demo";
+  // Beta de seguimiento: el pedido se guarda con número y el cliente lo manda por WhatsApp desde la página de su pedido
+  const conSeguimiento = !mostrador && !aCocina && Boolean(negocio.seguimiento) && negocio.id !== "demo";
   const [enviando, setEnviando] = useState(false);
   const [errorCocina, setErrorCocina] = useState(false);
   const [mostrarErrores, setMostrarErrores] = useState(false);
-  const errorDireccion = tipo === "domicilio" && !direccion.trim();
+  const errorDireccion = !mostrador && tipo === "domicilio" && !direccion.trim();
   const errorMesa = aCocina && tipo === "mesa" && !mesa.trim();
-  const errorNombre = !nombre.trim();
+  const errorNombre = !mostrador && !nombre.trim();
   const falta = errorDireccion ? "Escribe tu dirección"
     : errorMesa ? "Escribe tu número de mesa"
     : errorNombre ? "Escribe tu nombre" : null;
@@ -148,45 +171,83 @@ export default function Menu({
     return claveEnvio.current.clave;
   }
 
-  async function enviarACocina() {
-    if (enviando) return;
-    setEnviando(true);
-    setErrorCocina(false);
+  // Guarda el pedido en la app y regresa su id y su número del día
+  async function guardarOrden(espera_ms: number): Promise<{ id: string; numero: number }> {
     const corte = new AbortController();
-    const espera = setTimeout(() => corte.abort(), 12_000);
+    const espera = setTimeout(() => corte.abort(), espera_ms);
     try {
       const r = await fetch("/api/orden", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: corte.signal,
-        body: JSON.stringify({ business_id: negocio.id, clave: clavePedido(), tipo, mesa: tipo === "mesa" ? mesa.trim() : "", nombre: nombre.trim(), notas: notas.trim(), items: itemsServidor() }),
+        body: JSON.stringify({
+          ...(mostrador ? { mostrador: true } : { business_id: negocio.id }),
+          clave: clavePedido(), tipo, mesa: tipo === "mesa" ? mesa.trim() : "", nombre: nombre.trim(), notas: notas.trim(), items: itemsServidor(),
+        }),
       });
       const d = await r.json();
       if (!d.ok) throw new Error(d.motivo);
-      setCarrito({});
-      window.location.href = `/${negocio.slug}/pedido/${d.id}`;
-    } catch {
-      setErrorCocina(true);
-      setEnviando(false);
+      return { id: d.id, numero: d.numero };
     } finally {
       clearTimeout(espera);
     }
   }
 
-  function enviar(porWhatsapp = false) {
-    if (falta) { setMostrarErrores(true); return; }
-    if (negocio.horario && !abiertoAhora(negocio.horario)) { setCerrado(proximaApertura(negocio.horario) || "Por ahora no está recibiendo pedidos"); return; }
-    if (aCocina && !porWhatsapp) { enviarACocina(); return; }
-    const texto = mensajePedido({
-      negocio: negocio.name, modo: negocio.mode, lineas, tipo, mesa, nombreCliente: nombre.trim(),
-      direccion: direccion.trim(), notas: notas.trim(), envio, link,
-    });
+  async function enviarACocina() {
+    if (enviando) return;
+    setEnviando(true);
+    setErrorCocina(false);
+    try {
+      const o = await guardarOrden(12_000);
+      if (!mostrador) recordarPedido(o);
+      setCarrito({});
+      window.location.href = mostrador ? `/panel/pedidos?nuevo=${o.numero}` : `/${negocio.slug}/pedido/${o.id}`;
+    } catch {
+      setErrorCocina(true);
+      setEnviando(false);
+    }
+  }
+
+  const textoWhatsapp = (extra?: { numero: number; seguimiento: string }) => mensajePedido({
+    negocio: negocio.name, modo: negocio.mode, lineas, tipo, mesa, nombreCliente: nombre.trim(),
+    direccion: direccion.trim(), notas: notas.trim(), envio, link, ...extra,
+  });
+
+  // Seguimiento: primero se guarda (para tener número) y la página del pedido le pide mandarlo por WhatsApp.
+  // Si no se pudo guardar, el pedido se va por WhatsApp como siempre: nunca se pierde una venta por esto.
+  async function enviarConSeguimiento() {
+    if (enviando) return;
+    setEnviando(true);
+    try {
+      const o = await guardarOrden(8_000);
+      const destino = `/${negocio.slug}/pedido/${o.id}`;
+      const wa = linkWhatsapp(negocio.whatsapp, textoWhatsapp({ numero: o.numero, seguimiento: `https://${link}/pedido/${o.id}` }));
+      try { sessionStorage.setItem(`pidewat:wa:${o.id}`, wa); } catch {}
+      recordarPedido(o);
+      setCarrito({});
+      window.location.href = destino;
+    } catch {
+      setEnviando(false);
+      enviarPorWhatsapp();
+    }
+  }
+
+  function enviarPorWhatsapp() {
+    const texto = textoWhatsapp();
     if (negocio.id !== "demo") {
-      const items = itemsServidor();
-      const cuerpo = JSON.stringify({ business_id: negocio.id, order_type: tipo, items });
+      const cuerpo = JSON.stringify({ business_id: negocio.id, order_type: tipo, items: itemsServidor() });
       try { navigator.sendBeacon("/api/pedido", new Blob([cuerpo], { type: "application/json" })); } catch {}
     }
     setCarrito({});
     setAbierto(false);
     window.location.href = linkWhatsapp(negocio.whatsapp, texto);
+  }
+
+  function enviar(porWhatsapp = false) {
+    if (falta) { setMostrarErrores(true); return; }
+    if (mostrador) { enviarACocina(); return; }
+    if (negocio.horario && !abiertoAhora(negocio.horario)) { setCerrado(proximaApertura(negocio.horario) || "Por ahora no está recibiendo pedidos"); return; }
+    if (aCocina && !porWhatsapp) { enviarACocina(); return; }
+    if (conSeguimiento && !porWhatsapp) { enviarConSeguimiento(); return; }
+    enviarPorWhatsapp();
   }
 
   const etiquetaTipo = { mesa: "Comer aquí", recoger: "Recoger", domicilio: "A domicilio" };
@@ -198,6 +259,11 @@ export default function Menu({
           <div className="cerrado-aviso" role="status">
             <strong>Cerrado en este momento.</strong> {cerrado}. Puedes ver el menú, pero los pedidos se reciben en horario.
           </div>
+        )}
+        {miPedido && (
+          <a className="mi-pedido" href={`/${negocio.slug}/pedido/${miPedido.id}`}>
+            <span>Tu pedido #{miPedido.numero}</span><span>Ver cómo va</span>
+          </a>
         )}
         {productos.length > 8 && (
           <input className="i" type="search" placeholder={negocio.mode === "menu" ? "Buscar platillo…" : "Buscar producto…"}
@@ -274,7 +340,7 @@ export default function Menu({
       {piezas > 0 && !abierto && !cerrado && (
         <div className="barra">
           <button className="btn btn-p" onClick={() => setAbierto(true)}>
-            <span>Ver pedido · {piezas} {piezas === 1 ? "artículo" : "artículos"}</span>
+            <span>{mostrador ? "Revisar pedido" : "Ver pedido"} · {piezas} {piezas === 1 ? "artículo" : "artículos"}</span>
             <span>{dinero(total)}</span>
           </button>
         </div>
@@ -285,7 +351,7 @@ export default function Menu({
           <div className="velo" onClick={() => setAbierto(false)} />
           <div className="hoja" role="dialog" aria-label="Tu pedido">
             <div className="row between" style={{ marginBottom: 8 }}>
-              <h2 style={{ margin: 0 }}>Tu pedido</h2>
+              <h2 style={{ margin: 0 }}>{mostrador ? "Pedido del cliente" : "Tu pedido"}</h2>
               <button className="btn btn-sm" onClick={() => setAbierto(false)}>Seguir viendo</button>
             </div>
 
@@ -325,11 +391,11 @@ export default function Menu({
                   {mostrarErrores && errorMesa && <span className="error-campo" id="error-mesa" role="alert">Escribe tu número de mesa para enviarlo a la cocina.</span>}
                 </label>
               )}
-              <label className="f">Tu nombre
-                <input className="i" autoComplete="name" value={nombre} onChange={(e) => setNombre(e.target.value)} aria-invalid={mostrarErrores && errorNombre} aria-describedby={mostrarErrores && errorNombre ? "error-nombre" : undefined} />
+              <label className="f">{mostrador ? <>Nombre del cliente <span className="h">Opcional</span></> : "Tu nombre"}
+                <input className="i" autoComplete={mostrador ? "off" : "name"} value={nombre} onChange={(e) => setNombre(e.target.value)} aria-invalid={mostrarErrores && errorNombre} aria-describedby={mostrarErrores && errorNombre ? "error-nombre" : undefined} />
                 {mostrarErrores && errorNombre && <span className="error-campo" id="error-nombre" role="alert">Escribe tu nombre para continuar.</span>}
               </label>
-              {tipo === "domicilio" && (
+              {tipo === "domicilio" && !mostrador && (
                 <label className="f">Dirección de entrega
                   {negocio.delivery_note && <span className="h">{negocio.delivery_note}</span>}
                   <textarea className="i" autoComplete="street-address" value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder="Calle, número, colonia y una referencia" aria-invalid={mostrarErrores && errorDireccion} aria-describedby={mostrarErrores && errorDireccion ? "error-direccion" : undefined} />
@@ -346,7 +412,18 @@ export default function Menu({
               <div className="row between" style={{ fontWeight: 800, fontSize: "1.15rem", margin: "2px 0 10px" }}>
                 <span>Total</span><span>{dinero(total)}</span>
               </div>
-              {aCocina ? (
+              {mostrador ? (
+                <>
+                  <button className="btn btn-p btn-block" style={{ fontSize: "1.05rem", padding: 14 }} disabled={!lineas.length || enviando} onClick={() => enviar()}>
+                    {enviando ? "Guardando…" : "Registrar pedido"}
+                  </button>
+                  {errorCocina ? (
+                    <div className="alerta" role="alert" style={{ marginTop: 8 }}>No se pudo guardar. Revisa tu señal y vuelve a tocar el botón (no se duplica).</div>
+                  ) : (
+                    <p className="small muted" style={{ textAlign: "center", margin: "8px 0 0" }}>Se guarda con su número en tu lista de pedidos.</p>
+                  )}
+                </>
+              ) : aCocina ? (
                 <>
                   <button className="btn btn-p btn-block" style={{ fontSize: "1.05rem", padding: 14 }} disabled={!lineas.length || Boolean(cerrado) || enviando} onClick={() => enviar()}>
                     {cerrado ? "Cerrado ahorita" : enviando ? "Enviando…" : "Enviar pedido a la cocina"}
@@ -364,11 +441,13 @@ export default function Menu({
                 </>
               ) : (
                 <>
-                  <button className="btn btn-wa btn-block" style={{ fontSize: "1.05rem", padding: 14 }} disabled={!lineas.length || Boolean(cerrado)} onClick={() => enviar()}>
-                    {cerrado ? "Cerrado ahorita" : "Enviar pedido por WhatsApp"}
+                  <button className="btn btn-wa btn-block" style={{ fontSize: "1.05rem", padding: 14 }} disabled={!lineas.length || Boolean(cerrado) || enviando} onClick={() => enviar()}>
+                    {cerrado ? "Cerrado ahorita" : enviando ? "Preparando tu pedido…" : conSeguimiento ? "Hacer pedido" : "Enviar pedido por WhatsApp"}
                   </button>
                   <p className="small muted" style={{ textAlign: "center", margin: "8px 0 0" }}>
-                    Se abre WhatsApp con tu pedido ya escrito. Solo dale enviar.
+                    {conSeguimiento
+                      ? "Te damos tu número de pedido y lo mandas por WhatsApp. Ahí mismo ves cuando esté listo."
+                      : "Se abre WhatsApp con tu pedido ya escrito. Solo dale enviar."}
                   </p>
                 </>
               )}

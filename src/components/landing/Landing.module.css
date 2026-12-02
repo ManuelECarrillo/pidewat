@@ -388,3 +388,7 @@
   /* QA 2026-11-27: aún quedaban transiciones (pasos de la demo, enlaces). Con «reducir movimiento» no se mueve nada */
   .lp, .lp * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Beta: un solo plan, centrado */
+.beta { margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--crema-2); color: var(--gris); font: 700 .62rem/1.4 var(--display); letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+.planesUno { grid-template-columns: minmax(0, 520px) !important; justify-content: center; }

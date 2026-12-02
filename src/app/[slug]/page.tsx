@@ -12,6 +12,8 @@ import { supabaseConfigurado, supabasePublico } from "@/lib/supabase/publico";
 import { COLUMNAS_MENU, type Categoria, type NegocioMenu, type Producto } from "@/lib/tipos";
 
 export const revalidate = 30;
+// Sin esto Next no guarda en caché las rutas con [slug]: cada menú se arma la primera vez y se reutiliza 30 s
+export async function generateStaticParams() { return []; }
 
 async function cargar(slug: string) {
   if (slug === "demo") {
@@ -21,6 +23,8 @@ async function cargar(slug: string) {
   if (SLUGS_RESERVADOS.has(slug) || !supabaseConfigurado()) return null;
   const sb = supabasePublico();
   let { data: negocio, error } = await sb.from("businesses").select(COLUMNAS_MENU).eq("slug", slug).maybeSingle<NegocioMenu>();
+  // Mientras no se corra la migración del seguimiento (2026-12-02), el menú sigue igual que antes
+  if (error) ({ data: negocio, error } = await sb.from("businesses").select(COLUMNAS_MENU.replace(", seguimiento", "")).eq("slug", slug).maybeSingle<NegocioMenu>());
   // Mientras no se corra la migración del horario (2026-10-30-horario.sql), el menú sigue funcionando sin él
   if (error) ({ data: negocio } = await sb.from("businesses").select(COLUMNAS_MENU.replace(/, horario.*$/, "")).eq("slug", slug).maybeSingle<NegocioMenu>());
   if (!negocio) return null;
@@ -36,7 +40,7 @@ async function cargar(slug: string) {
   };
 }
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ mesa?: string; desde?: string }> };
+type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -49,9 +53,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function PaginaNegocio({ params, searchParams }: Props) {
+// Ojo: aquí no se lee ?mesa ni ?desde. Leerlos en el servidor impedía guardar la página en caché
+// (4 consultas por cada escaneo de QR); ahora los lee el navegador.
+export default async function PaginaNegocio({ params }: Props) {
   const { slug } = await params;
-  const { mesa, desde } = await searchParams;
   const d = await cargar(slug);
   if (!d) notFound();
   const { negocio } = d;
@@ -62,7 +67,7 @@ export default async function PaginaNegocio({ params, searchParams }: Props) {
 
   return (
     <main className="menu-publico" style={{ ["--c" as string]: negocio.color }}>
-      {(desde === "panel" || desde === "admin") && <BotonVolver a={desde === "admin" ? "/admin" : "/panel"} />}
+      <BotonVolver />
       <div className="portada" style={negocio.cover_url ? { backgroundImage: `url(${negocio.cover_url})` } : undefined} />
       <div className="wrap cabecera">
         <div className="logo" style={negocio.logo_url ? { backgroundImage: `url(${negocio.logo_url})` } : undefined}>
@@ -83,7 +88,7 @@ export default async function PaginaNegocio({ params, searchParams }: Props) {
       </div>
 
       {d.activo ? (
-        <Menu negocio={negocio} categorias={d.categorias} productos={d.productos} mesaInicial={mesa?.slice(0, 6)} link={link} />
+        <Menu negocio={negocio} categorias={d.categorias} productos={d.productos} link={link} />
       ) : (
         <div className="wrap" style={{ paddingTop: 24 }}>
           <div className="alerta">

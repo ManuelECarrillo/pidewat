@@ -13,6 +13,9 @@ export type DatosPedido = {
   notas?: string;
   envio?: number;
   link: string;
+  // Beta de seguimiento: número del día y enlace donde el cliente ve cómo va su pedido
+  numero?: number;
+  seguimiento?: string;
 };
 
 export function totalPedido(lineas: LineaPedido[], envio = 0) {
@@ -23,6 +26,7 @@ export function totalPedido(lineas: LineaPedido[], envio = 0) {
 export function mensajePedido(p: DatosPedido) {
   const r: string[] = [];
   r.push(`Hola *${p.negocio}*, quiero hacer un pedido:`);
+  if (p.numero) r.push(`*Pedido #${p.numero}*`);
   r.push("");
   for (const l of p.lineas) {
     r.push(`• ${l.cantidad} x ${l.nombre} — ${dinero(l.cantidad * l.precio)}`);
@@ -40,7 +44,7 @@ export function mensajePedido(p: DatosPedido) {
   if (p.nombreCliente) r.push(`*Nombre:* ${p.nombreCliente}`);
   if (p.notas) r.push(`*Notas:* ${p.notas}`);
   r.push("");
-  r.push(`_Pedido hecho en ${p.link}_`);
+  r.push(p.seguimiento ? `_Pedido #${p.numero} · Estado: ${p.seguimiento}_` : `_Pedido hecho en ${p.link}_`);
   return r.join("\n");
 }
 

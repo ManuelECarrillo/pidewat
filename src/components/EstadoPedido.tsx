@@ -9,7 +9,7 @@ const PASOS = [
 ];
 
 const MENSAJE: Record<string, string> = {
-  nuevo: "La cocina ya tiene tu pedido",
+  nuevo: "El negocio ya tiene tu pedido",
   preparando: "Lo están preparando",
   entregado: "Ya te entregaron el pedido. ¡Buen provecho!",
   cancelado: "El negocio canceló este pedido. Pregunta en el mostrador.",
@@ -26,7 +26,10 @@ function MarcaListo() {
 }
 
 // Se actualiza solo cada 5 segundos mientras la pantalla esté a la vista.
-export default function EstadoPedido({ id, numero, mesa, paraLlevar = false, estadoInicial }: { id: string; numero: number; mesa: string | null; paraLlevar?: boolean; estadoInicial: string }) {
+export default function EstadoPedido({ id, numero, mesa, tipo = "mesa", estadoInicial }: { id: string; numero: number; mesa: string | null; tipo?: string | null; estadoInicial: string }) {
+  // Sin mesa (para recoger, a domicilio o comer aquí sin número de mesa) lo que identifica al cliente es su número de pedido
+  const domicilio = tipo === "domicilio";
+  const paraLlevar = tipo !== "mesa" || !mesa;
   const [estado, setEstado] = useState(estadoInicial);
   const [conexion, setConexion] = useState<Conexion>("conectado");
   const [acabaDeQuedarListo, setAcabaDeQuedarListo] = useState(false);
@@ -73,7 +76,7 @@ export default function EstadoPedido({ id, numero, mesa, paraLlevar = false, est
       <div className="estado-pedido-cabecera">
         <div>
           <p className="pedido-sobretitulo">{paraLlevar ? "Tu número de pedido" : "Muestra esto al mesero"}</p>
-          <h1 id="pedido-titulo">{paraLlevar ? "Recoger" : "Tu pedido"}</h1>
+          <h1 id="pedido-titulo">{domicilio ? "A domicilio" : tipo === "recoger" ? "Para recoger" : "Tu pedido"}</h1>
         </div>
         {!esFinal && <span className={`pedido-conexion ${conexion}`} aria-live="polite"><i aria-hidden="true" />{etiquetaConexion}</span>}
       </div>
@@ -92,7 +95,7 @@ export default function EstadoPedido({ id, numero, mesa, paraLlevar = false, est
       {estado === "listo" && (
         <div className={`pedido-listo ${acabaDeQuedarListo ? "recien-listo" : ""}`} role="status" aria-live="assertive">
           <span className="pedido-listo-icono"><MarcaListo /></span>
-          <div><strong>¡Tu pedido está listo!</strong><span>{paraLlevar ? `Pasa por él y di tu número: #${numero}.` : "Ya va camino a tu mesa."}</span></div>
+          <div><strong>¡Tu pedido está listo!</strong><span>{domicilio ? "Ya va en camino o está por salir." : paraLlevar ? `Pasa por él y di tu número: #${numero}.` : "Ya va camino a tu mesa."}</span></div>
         </div>
       )}
 

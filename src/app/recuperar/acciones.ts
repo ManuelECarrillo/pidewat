@@ -1,5 +1,6 @@
 "use server";
 
+import { createHmac } from "node:crypto";
 import { correoActivo, correoRecuperar, enlaceAuth } from "@/lib/correo";
 import { ipYHuella, origen } from "@/lib/ip";
 import { pareceRobot } from "@/lib/robots";
@@ -22,6 +23,11 @@ export async function pedirRecuperacion(_: Res | null, f: FormData): Promise<Res
     if ((count ?? 0) >= 5) return { ok: true };
     await sb.from("eventos_landing").insert({ evento: "registro_enviado", pagina: "/recuperar", detalle: `recuperar:${huella}` });
   }
+  // Máximo 3 correos por hora a la misma dirección, venga de donde venga (que no se use para saturar a alguien)
+  const marca = `recuperar-c:${createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY || "pidewat").update(correo).digest("hex").slice(0, 24)}`;
+  const { count: alCorreo } = await sb.from("eventos_landing").select("id", { count: "exact", head: true }).eq("detalle", marca).gte("creado", new Date(Date.now() - 3_600_000).toISOString());
+  if ((alCorreo ?? 0) >= 3) return { ok: true };
+  await sb.from("eventos_landing").insert({ evento: "registro_enviado", pagina: "/recuperar", detalle: marca });
   const { data, error } = await sb.auth.admin.generateLink({ type: "recovery", email: correo });
   if (!error && data?.properties?.hashed_token) {
     try { await correoRecuperar(correo, enlaceAuth(data.properties.hashed_token, "recovery", await origen())); }

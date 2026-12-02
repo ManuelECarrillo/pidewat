@@ -517,3 +517,18 @@ div.d.on > .d-titulo { border-bottom: 1px solid var(--line); }
 @media (min-width: 375px) and (max-width: 440px) { .chips .chip-atencion { grid-template-columns: 1fr; align-items: start; gap: 6px; } .chip-atencion-icono { width: 32px; height: 32px; padding: 6px; border-radius: 10px; } }
 .pasos-lista { padding-left: 20px; margin: 10px 0 16px; }
 .pasos-lista li { margin-bottom: 8px; }
+
+/* Beta 2026-12-02 · Pedidos del dueño y último paso por WhatsApp */
+.tomar-pedido { margin-top: 4px; min-height: 52px; font-size: 1.05rem; }
+.menu-mostrador > .wrap { padding-inline: 0; max-width: none; }
+/* En el panel la barra de secciones va fija abajo en celular: el botón del pedido se sube para no taparla */
+.menu-mostrador .barra { bottom: calc(64px + env(safe-area-inset-bottom)); }
+@media (min-width: 720px) { .menu-mostrador .barra { bottom: 0; } }
+.pedido-enviar { margin-bottom: 14px; border: 2px solid var(--wa); }
+.pedido-enviar h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.pedido-enviar .muted { margin: 0 0 12px; }
+.pedido-enviar .btn-wa { min-height: 54px; font-size: 1.08rem; }
+.pedido-enviar.enviado { border: 1px solid var(--line); display: grid; gap: 10px; justify-items: start; }
+.pedido-enviar-listo { margin: 0; }
+.mi-pedido { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--c) 9%, #fff); border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); color: var(--text); text-decoration: none; font-weight: 700; }
+.mi-pedido span:last-child { white-space: nowrap; text-decoration: underline; }

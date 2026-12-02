@@ -24,6 +24,8 @@ export type Negocio = {
   paused: boolean;
   // Plan Restaurante: los pedidos de mesa y para recoger van a la pantalla de cocina en vez de WhatsApp
   cocina?: boolean;
+  // Beta: el pedido se manda por WhatsApp y además se guarda con número para que el cliente vea cómo va
+  seguimiento?: boolean;
 };
 
 export type NegocioCompleto = Negocio & {
@@ -56,4 +58,4 @@ export type Producto = {
 // Lo que sale en el menú público. Plan, prueba y pagos no: el público no tiene por qué saber quién paga.
 export type NegocioMenu = Omit<Negocio, "plan" | "trial_ends_at" | "paid_until" | "paused">;
 export const COLUMNAS_MENU =
-  "id, slug, name, whatsapp, description, address, hours, logo_url, cover_url, color, mode, accepts_table, accepts_pickup, accepts_delivery, delivery_fee, delivery_note, horario, cocina";
+  "id, slug, name, whatsapp, description, address, hours, logo_url, cover_url, color, mode, accepts_table, accepts_pickup, accepts_delivery, delivery_fee, delivery_note, horario, cocina, seguimiento";

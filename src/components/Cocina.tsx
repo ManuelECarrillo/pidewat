@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dinero } from "@/lib/formato";
 
 type Linea = { nombre: string; cantidad: number; precio: number; nota?: string };
-type Orden = { id: string; numero: number; tipo?: string | null; mesa: string | null; nombre: string | null; notas: string | null; items: Linea[]; total: number; estado: string; created_at: string };
+type Orden = { id: string; numero: number; origen?: string | null; tipo?: string | null; mesa: string | null; nombre: string | null; notas: string | null; items: Linea[]; total: number; estado: string; created_at: string };
 type Vista = "cocina" | "listos" | "todos";
 
 const SIGUIENTE: Record<string, { estado: string; texto: string } | undefined> = {
@@ -26,8 +27,11 @@ function pitido() {
   } catch {}
 }
 
-// Pantalla para la cocina o el mesero: pregunta cada 4 segundos si hay pedidos nuevos y suena cuando llegan.
-export default function Cocina() {
+const destino = (o: Orden) => (o.tipo === "domicilio" ? "A domicilio" : o.tipo === "recoger" ? "Para llevar" : o.mesa ? `Mesa ${o.mesa}` : "Comer aquí");
+
+// Pantalla de pedidos del negocio: pregunta cada 4 segundos si hay pedidos nuevos y suena cuando llegan.
+// `registrado` = número del pedido que el dueño acaba de anotar en «Tomar pedido».
+export default function Cocina({ registrado }: { registrado?: number }) {
   const [ordenes, setOrdenes] = useState<Orden[] | null>(null);
   const [vista, setVista] = useState<Vista>("cocina");
   const [sonido, setSonido] = useState(false);
@@ -57,10 +61,35 @@ export default function Cocina() {
 
   useEffect(() => {
     cargar();
-    const t = setInterval(cargar, 4000);
+    // Con la pestaña oculta no se pregunta; al volver se actualiza de inmediato
+    const t = setInterval(() => { if (!document.hidden) cargar(); }, 4000);
     const r = setInterval(() => setReloj((x) => x + 1), 30_000);
-    return () => { clearInterval(t); clearInterval(r); };
+    // Mientras la lista está a la vista, se pide al celular que no apague la pantalla (si lo permite)
+    let candado: { release: () => Promise<void> } | null = null;
+    const despertar = async () => {
+      try { candado = await (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null; } catch {}
+    };
+    const alVolver = () => { if (!document.hidden) { cargar(); despertar(); } };
+    despertar();
+    document.addEventListener("visibilitychange", alVolver);
+    return () => { clearInterval(t); clearInterval(r); document.removeEventListener("visibilitychange", alVolver); candado?.release().catch(() => {}); };
   }, [cargar]);
+
+  // El sonido se recuerda en este celular, pero el navegador solo deja prenderlo con un toque:
+  // si estaba prendido, el primer toque en la pantalla lo vuelve a activar.
+  useEffect(() => {
+    let quiere = false;
+    try { quiere = localStorage.getItem("pidewat:sonido") === "1"; } catch {}
+    if (!quiere) return;
+    const activar = () => { setSonido(true); pitido(); };
+    document.addEventListener("pointerdown", activar, { once: true });
+    return () => document.removeEventListener("pointerdown", activar);
+  }, []);
+  useEffect(() => {
+    if (sonidoRef.current !== sonido) return;
+    try { if (sonido) localStorage.setItem("pidewat:sonido", "1"); } catch {}
+  }, [sonido]);
+  const apagarSonido = () => { setSonido(false); try { localStorage.removeItem("pidewat:sonido"); } catch {} };
 
   async function mover(id: string, estado: string) {
     if (moviendo.current.has(id)) return;
@@ -94,11 +123,14 @@ export default function Cocina() {
   return (
     <div>
       <div className="row between wrap-flex" style={{ marginBottom: 10 }}>
-        <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Cocina</h1>
-        <button className={`btn btn-sm ${sonido ? "" : "btn-p"}`} onClick={() => { setSonido((s) => !s); if (!sonido) pitido(); }}>
+        <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Pedidos</h1>
+        <button className="btn btn-sm" aria-pressed={sonido} onClick={() => { if (sonido) apagarSonido(); else { setSonido(true); pitido(); } }}>
           {sonido ? "🔔 Sonido prendido" : "🔕 Prender sonido"}
         </button>
       </div>
+      <Link href="/panel/pedidos/nuevo" className="btn btn-p btn-block tomar-pedido">+ Tomar pedido</Link>
+      <p className="small muted" style={{ margin: "6px 0 12px" }}>Para clientes que te piden en persona o por teléfono. Queda en esta lista con su número.</p>
+      {registrado ? <div className="alerta alerta-ok" role="status" style={{ marginBottom: 10 }}>Pedido <strong>#{registrado}</strong> registrado. Dile su número al cliente.</div> : null}
       {!sonido && (
         <button className="alerta" style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 10, cursor: "pointer", font: "inherit" }} onClick={() => { setSonido(true); pitido(); }}>
           🔕 <strong>El sonido está apagado.</strong> Toca aquí para oír cuando llegue un pedido. (El navegador no deja prenderlo solo.)
@@ -111,7 +143,7 @@ export default function Cocina() {
         <button className={vista === "todos" ? "on" : ""} onClick={() => setVista("todos")}>Hoy ({(ordenes || []).length})</button>
       </div>
       {ordenes === null && <p className="muted">Cargando…</p>}
-      {ordenes && !lista.length && <p className="muted" style={{ padding: "24px 0" }}>{vista === "cocina" ? "No hay pedidos por preparar. Aquí aparecen en cuanto un cliente pida desde el QR." : "Nada por aquí."}</p>}
+      {ordenes && !lista.length && <p className="muted" style={{ padding: "24px 0" }}>{vista === "cocina" ? "No hay pedidos por preparar. Aquí aparecen los que tomes tú y los que hagan tus clientes con seguimiento." : "Nada por aquí."}</p>}
       <div className="cocina">
         {lista.map((o) => {
           const sig = SIGUIENTE[o.estado];
@@ -119,10 +151,10 @@ export default function Cocina() {
           return (
             <article key={o.id} className={`card orden ${o.estado}`}>
               <div className="row between">
-                <h3>#{o.numero} · {o.tipo === "recoger" ? "Para llevar" : `Mesa ${o.mesa || "?"}`}</h3>
+                <h3>#{o.numero} · {destino(o)}</h3>
                 <span className="pill">{ETIQUETA[o.estado]}</span>
               </div>
-              <div className="small muted" style={{ marginBottom: 6 }}>{o.nombre} · hace {minutos(o.created_at)} min</div>
+              <div className="small muted" style={{ marginBottom: 6 }}>{o.origen === "mostrador" ? `${o.nombre && o.nombre !== "Mostrador" ? `${o.nombre} · ` : ""}Lo anotaste tú` : o.nombre} · hace {minutos(o.created_at)} min</div>
               {o.items.map((l, i) => (
                 <div key={i} className="lin">
                   <b>{l.cantidad} × {l.nombre}</b>
