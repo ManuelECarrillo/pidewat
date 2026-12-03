@@ -140,7 +140,7 @@ export default function Cocina({ registrado }: { registrado?: number }) {
       <div className="seg cocina-filtros">
         <button className={vista === "cocina" ? "on" : ""} aria-pressed={vista === "cocina"} onClick={() => setVista("cocina")}>Por preparar ({cuenta(["nuevo", "preparando"])})</button>
         <button className={vista === "listos" ? "on" : ""} aria-pressed={vista === "listos"} onClick={() => setVista("listos")}>Listos ({cuenta(["listo"])})</button>
-        <button className={vista === "todos" ? "on" : ""} aria-pressed={vista === "todos"} onClick={() => setVista("todos")}>Hoy ({(ordenes || []).length})</button>
+        <button className={vista === "todos" ? "on" : ""} aria-pressed={vista === "todos"} onClick={() => setVista("todos")}>Todos ({(ordenes || []).length})</button>
       </div>
       {ordenes === null && <p className="muted">Cargando…</p>}
       {ordenes && !lista.length && <p className="muted" style={{ padding: "24px 0" }}>{vista === "cocina" ? "No hay pedidos por preparar. Aquí aparecen los que tomes tú y los que hagan tus clientes con seguimiento." : "Nada por aquí."}</p>}

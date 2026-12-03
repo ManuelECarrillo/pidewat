@@ -18,8 +18,11 @@ export async function GET() {
   const { sb, negocio } = await negocioDelDueno();
   if (!negocio) return NextResponse.json({ ok: false }, { status: 403 });
   const desde = new Date(Date.now() - 16 * 3_600_000).toISOString();
+  // Lo de las últimas 16 h, más lo que quedó sin atender (nuevo o preparando) de los últimos 3 días,
+  // para que el dueño todavía pueda marcarlo o cancelarlo al día siguiente
+  const pendientes = new Date(Date.now() - 3 * 86_400_000).toISOString();
   const consulta = (cols: string) => sb.from("orders").select(cols)
-    .eq("business_id", negocio.id).gte("created_at", desde).order("created_at", { ascending: false }).limit(200);
+    .eq("business_id", negocio.id).or(`created_at.gte.${desde},and(estado.in.(nuevo,preparando),created_at.gte.${pendientes})`).order("created_at", { ascending: false }).limit(200);
   let { data, error } = await consulta(`${COLUMNAS}, origen`);
   if (error) ({ data } = await consulta(COLUMNAS)); // aún sin la columna origen (migración 2026-12-02)
   // Se piden los 200 más nuevos (si hubiera más, nunca se esconden los recientes) y se entregan del más viejo al más nuevo
