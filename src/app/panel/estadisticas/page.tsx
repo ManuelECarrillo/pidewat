@@ -111,7 +111,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
             {partes.map((x) => (
               <li key={x.etiqueta}>
                 <span className="barras-etiqueta">{x.etiqueta}</span>
-                <span className="barras-pista"><span className="barras-barra" style={{ width: `${(x.monto / maximo) * 100}%` }} /></span>
+                <span className="barras-pista"><span className={`barras-barra${x.monto > 0 ? " con" : ""}`} style={{ width: `${(x.monto / maximo) * 100}%` }} /></span>
                 <span className="barras-cifra"><strong>{dinero(x.monto)}</strong><span className="small muted">{x.pedidos} {x.pedidos === 1 ? "pedido" : "pedidos"}</span></span>
               </li>
             ))}
