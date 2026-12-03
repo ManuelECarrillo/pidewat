@@ -553,3 +553,25 @@ div.d.on > .d-titulo { border-bottom: 1px solid var(--line); }
 #seguimiento { border-color: color-mix(in srgb, var(--brand-strong) 36%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--brand-strong) 7%, #fff), var(--surface-card) 62%); }
 #seguimiento h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 #seguimiento h3 .pill { background: var(--brand-strong); color: #fff; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; }
+
+/* Estadísticas */
+.estadisticas .seg a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; font-weight: 600; font-size: .9rem; text-decoration: none; color: inherit; }
+.estadisticas .seg a.on { background: #fff; box-shadow: var(--shadow); }
+.periodo-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.periodo-titulo { display: grid; text-align: center; line-height: 1.25; }
+.periodo-titulo strong { font-size: 1.05rem; }
+.periodo-vacio { visibility: hidden; }
+.stats-cifras { display: grid; gap: 14px; }
+.stats-dos { gap: 28px; }
+.kpi-chico { font-size: 1.35rem; }
+.barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.barras li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.barras-etiqueta { font-size: .9rem; font-weight: 600; }
+.barras-pista { height: 12px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.barras-barra { display: block; height: 100%; border-radius: 999px; background: var(--brand, #1f7a4d); min-width: 2px; }
+.barras-cifra { display: grid; text-align: right; line-height: 1.15; min-width: 4.5rem; }
+.top-productos { margin: 0; padding: 0; list-style: none; display: grid; }
+.top-productos li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.top-productos li:last-child { border-bottom: 0; }
+ol.top-productos { counter-reset: n; }
+ol.top-productos li span:first-child::before { counter-increment: n; content: counter(n) ". "; font-weight: 700; }

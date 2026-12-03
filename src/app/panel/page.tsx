@@ -86,7 +86,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           <CompartirLink url={`${siteUrl()}/${negocio.slug}`} nombre={negocio.name} color={negocio.color} />
         </div>
         <div className="card">
-          <h3>Tus pedidos</h3>
+          <div className="row between" style={{ gap: 8 }}>
+            <h3 style={{ margin: 0 }}>Tus pedidos</h3>
+            <Link className="btn btn-sm btn-p" href="/panel/estadisticas">Ver estadísticas</Link>
+          </div>
           <div className="resumen-pedidos">
             <section className="resumen-pedido" aria-label="Pedidos enviados a WhatsApp">
               <p className="small"><strong>Enviados a tu WhatsApp</strong> <span className="muted">(sin confirmar)</span></p>
