@@ -16,15 +16,51 @@ export type CategoriaLeida = { nombre: string; productos: ProductoLeido[] };
 export type MenuLeido = { categorias: CategoriaLeida[]; aviso: string };
 
 export const MAX_FOTOS = 4; // por lectura
-export const FOTOS_POR_MES = 4; // por negocio, se renueva el día 1 (decisión de Eduardo 2026-12-07)
+// Cupo de fotos por negocio (decisión de Eduardo 2026-12-07):
+// 1 foto en total durante los 14 días de prueba, 4 al mes con el plan pagado (se renuevan el día 1).
+export const FOTOS_PRUEBA = 1;
+export const FOTOS_POR_MES = 4;
+
+// Lo guardado en app_metadata.menu_foto (solo el servidor lo cambia)
+export type UsoFotos = { mes?: string; fotos?: number; prueba?: number; total?: number };
+export type Cupo = { tipo: "prueba" | "mes" | "sin-plan"; disponibles: number; limite: number };
 
 // Mes actual en hora de México, ej. "2026-12"
 export const mesMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7);
-// Cuántas fotos le quedan este mes, según lo guardado en app_metadata.menu_foto
-export function fotosDisponibles(meta: unknown): number {
-  const m = (meta && typeof meta === "object" ? meta : {}) as { mes?: string; fotos?: number };
-  const usadas = m.mes === mesMx() ? Math.max(0, Number(m.fotos) || 0) : 0;
-  return Math.max(0, FOTOS_POR_MES - usadas);
+
+// estado = clave de estadoNegocio(): "prueba", "activo", "vencido" o "pausado"
+export function cupoFotos(meta: unknown, estado: string): Cupo {
+  const m = (meta && typeof meta === "object" ? meta : {}) as UsoFotos;
+  if (estado === "prueba") {
+    return { tipo: "prueba", limite: FOTOS_PRUEBA, disponibles: Math.max(0, FOTOS_PRUEBA - (Number(m.prueba) || 0)) };
+  }
+  if (estado === "activo") {
+    const usadas = m.mes === mesMx() ? Math.max(0, Number(m.fotos) || 0) : 0;
+    return { tipo: "mes", limite: FOTOS_POR_MES, disponibles: Math.max(0, FOTOS_POR_MES - usadas) };
+  }
+  return { tipo: "sin-plan", limite: 0, disponibles: 0 };
+}
+
+// Lo que se guarda después de usar n fotos (n negativo = se regresan)
+export function usarFotos(meta: unknown, tipo: Cupo["tipo"], n: number): UsoFotos {
+  const m = (meta && typeof meta === "object" ? meta : {}) as UsoFotos;
+  const total = Math.max(0, (Number(m.total) || 0) + n);
+  if (tipo === "prueba") return { ...m, prueba: Math.max(0, (Number(m.prueba) || 0) + n), total };
+  const mes = mesMx();
+  const usadas = m.mes === mes ? Number(m.fotos) || 0 : 0;
+  return { ...m, mes, fotos: Math.max(0, usadas + n), total };
+}
+
+// Texto para el dueño: "Te queda 1 foto en tu prueba", "Este mes te quedan 3 fotos"
+export function textoCupo(c: Cupo) {
+  const fotos = c.disponibles === 1 ? "1 foto" : `${c.disponibles} fotos`;
+  if (c.tipo === "prueba") return `En tu prueba gratis ${c.disponibles === 1 ? "tienes" : "te quedan"} ${fotos}`;
+  return `Este mes te ${c.disponibles === 1 ? "queda" : "quedan"} ${fotos}`;
+}
+export function textoSinCupo(c: Cupo) {
+  if (c.tipo === "prueba") return `Ya usaste la foto de tu prueba gratis. Con tu plan tienes ${FOTOS_POR_MES} fotos al mes.`;
+  if (c.tipo === "mes") return `Ya usaste tus ${FOTOS_POR_MES} fotos de este mes. El día 1 se renuevan.`;
+  return "Cargar el menú con foto está incluido en tu plan. Renueva tu plan para usarlo.";
 }
 export const MAX_PRODUCTOS = 150;
 const MAX_CATEGORIAS = 30;

@@ -4,7 +4,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { revalidatePath } from "next/cache";
 import { requiereDueno } from "@/lib/sesion";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { ESQUEMA_MENU, FOTOS_POR_MES, MAX_FOTOS, contarProductos, fotosDisponibles, limpiarMenuLeido, mesMx, opcionesDeTamanos, type MenuLeido } from "@/lib/menuFoto";
+import { estadoNegocio } from "@/lib/estado";
+import { ESQUEMA_MENU, MAX_FOTOS, contarProductos, cupoFotos, limpiarMenuLeido, opcionesDeTamanos, textoSinCupo, usarFotos, type MenuLeido } from "@/lib/menuFoto";
 
 const MAX_BYTES_FOTO = 3_000_000;
 const TIPOS = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -38,25 +39,19 @@ export async function leerMenuFoto(f: FormData): Promise<ResultadoLectura> {
     if (x.size > MAX_BYTES_FOTO) return { ok: false, mensaje: "Una de las fotos es muy pesada. Intenta con otra." };
   }
 
-  // Límite de fotos al mes por negocio. Se guarda en app_metadata, que solo el servidor puede cambiar.
+  // Cupo: 1 foto en la prueba de 14 días, 4 al mes con plan pagado. Se guarda en app_metadata, que solo el servidor cambia.
   // Se descuentan antes de leer; si la lectura falla, se regresan.
-  const previo = (user.app_metadata?.menu_foto || {}) as { mes?: string; fotos?: number; total?: number };
-  const disponibles = fotosDisponibles(previo);
-  if (!disponibles) {
-    return { ok: false, mensaje: `Ya usaste tus ${FOTOS_POR_MES} fotos de este mes. El día 1 se renuevan; mientras, puedes agregar tus platillos a mano.` };
+  const previo = user.app_metadata?.menu_foto;
+  const cupo = cupoFotos(previo, estadoNegocio(negocio).clave);
+  if (!cupo.disponibles) return { ok: false, mensaje: `${textoSinCupo(cupo)} Mientras, puedes agregar tus platillos a mano.` };
+  if (fotos.length > cupo.disponibles) {
+    const sobran = fotos.length - cupo.disponibles;
+    return { ok: false, mensaje: `Solo ${cupo.disponibles === 1 ? "te queda 1 foto" : `te quedan ${cupo.disponibles} fotos`}. Quita ${sobran === 1 ? "una" : sobran} para continuar.` };
   }
-  if (fotos.length > disponibles) {
-    return { ok: false, mensaje: `Este mes te ${disponibles === 1 ? "queda 1 foto" : `quedan ${disponibles} fotos`}. Quita ${fotos.length - disponibles === 1 ? "una" : fotos.length - disponibles} para continuar.` };
-  }
-  const mes = mesMx();
-  const usadas = FOTOS_POR_MES - disponibles;
-  const anotar = (n: number, total: number) => supabaseAdmin().auth.admin.updateUserById(user.id, {
-    app_metadata: { ...user.app_metadata, menu_foto: { mes, fotos: n, total } },
-  });
-  const totalPrevio = Number(previo.total) || 0;
-  const { error: errLimite } = await anotar(usadas + fotos.length, totalPrevio + fotos.length);
+  const anotar = (uso: unknown) => supabaseAdmin().auth.admin.updateUserById(user.id, { app_metadata: { ...user.app_metadata, menu_foto: uso } });
+  const { error: errLimite } = await anotar(usarFotos(previo, cupo.tipo, fotos.length));
   if (errLimite) return { ok: false, mensaje: "No se pudo leer el menú en este momento. Intenta en un rato." };
-  const fallo = async (mensaje: string): Promise<ResultadoLectura> => { await anotar(usadas, totalPrevio); return { ok: false, mensaje }; };
+  const fallo = async (mensaje: string): Promise<ResultadoLectura> => { await anotar(previo || {}); return { ok: false, mensaje }; };
 
   const imagenes = await Promise.all(fotos.map(async (x) => ({
     type: "image" as const,
@@ -89,7 +84,7 @@ export async function leerMenuFoto(f: FormData): Promise<ResultadoLectura> {
     if (!contarProductos(menu)) {
       return await fallo(`${menu.aviso || "No encontramos platillos con precio en la foto."} Intenta con una foto más cerca y con buena luz; esta no se te descontó.`);
     }
-    return { ok: true, menu, restantes: disponibles - fotos.length };
+    return { ok: true, menu, restantes: cupo.disponibles - fotos.length };
   } catch (e) {
     console.error("menu-foto error", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
     return await fallo("No se pudo leer el menú en este momento. Intenta otra vez; no se te descontaron fotos.");

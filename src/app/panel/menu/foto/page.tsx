@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { fotosDisponibles } from "@/lib/menuFoto";
+import { estadoNegocio } from "@/lib/estado";
+import { cupoFotos } from "@/lib/menuFoto";
 import { requiereDueno } from "@/lib/sesion";
 import type { NegocioMenu } from "@/lib/tipos";
 import CargarConFoto from "./CargarConFoto";
@@ -18,7 +19,7 @@ export default async function MenuConFoto() {
       <Link href="/panel/menu" className="small">← Volver a Mi menú</Link>
       <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Cargar mi menú con una foto</h1>
       {process.env.ANTHROPIC_API_KEY ? (
-        <CargarConFoto negocio={publico as NegocioMenu} productosActuales={count || 0} disponibles={fotosDisponibles(user.app_metadata?.menu_foto)} />
+        <CargarConFoto negocio={publico as NegocioMenu} productosActuales={count || 0} cupo={cupoFotos(user.app_metadata?.menu_foto, estadoNegocio(negocio).clave)} />
       ) : (
         <div className="alerta">Esta función estará lista muy pronto. Mientras, puedes <Link href="/panel/menu#agregar"><strong>agregar tus platillos a mano</strong></Link>.</div>
       )}
