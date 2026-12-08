@@ -132,7 +132,9 @@ export async function guardarMenuFoto(json: string, modo: "agregar" | "reemplaza
       filas.push({
         business_id: negocio.id, category_id, name: p.nombre, price: p.precio,
         description: p.descripcion || null, available: true, position: pos++,
-        ...(opciones.length ? { opciones } : {}),
+        // Todas las filas con las mismas columnas: en un insert de varias filas, la que no trae una columna
+        // la manda como null, y opciones/ingredientes no aceptan null
+        opciones, ingredientes: [],
       });
     }
   }
