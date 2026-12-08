@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Acordeon, Desplegable } from "@/components/Acordeon";
 import BotonEnviar from "@/components/BotonEnviar";
 import FormularioConAviso from "@/components/FormularioConAviso";
@@ -77,6 +78,17 @@ export default async function PanelMenu({ searchParams }: { searchParams: Promis
         </div>
       )}
       <p className="muted" style={{ margin: 0 }}>Empieza con nombre y precio. Categorías, fotos, tamaños y extras se agregan solo cuando los necesitas.</p>
+
+      {process.env.ANTHROPIC_API_KEY && (
+        <Link href="/panel/menu/foto" className="card row" style={{ textDecoration: "none", color: "inherit", gap: 14 }}>
+          <span aria-hidden="true" style={{ fontSize: "1.8rem" }}>📷</span>
+          <span className="grow">
+            <strong>Cargar mi menú con una foto</strong>
+            <span className="small muted" style={{ display: "block" }}>Tómale foto a tu menú o a una hoja con tus platillos y precios. Lo revisas antes de guardar.</span>
+          </span>
+          <span className="btn btn-sm btn-p">Empezar</span>
+        </Link>
+      )}
 
       <section className="card" id="agregar" style={{ scrollMarginTop: 72 }}>
         <h2 style={{ fontSize: "1.15rem" }}>Agregar {palabra}</h2>

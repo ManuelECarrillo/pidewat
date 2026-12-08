@@ -25,6 +25,8 @@ const encabezados = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: { unoptimized: true },
+  // Cargar el menú con foto manda hasta 4 fotos ya achicadas en el celular (≈0,5 MB c/u)
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
     return [{ source: "/:path*", headers: encabezados }];
   },
