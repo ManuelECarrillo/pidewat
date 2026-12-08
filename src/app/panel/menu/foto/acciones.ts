@@ -4,15 +4,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { revalidatePath } from "next/cache";
 import { requiereDueno } from "@/lib/sesion";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { ESQUEMA_MENU, MAX_FOTOS, contarProductos, limpiarMenuLeido, opcionesDeTamanos, type MenuLeido } from "@/lib/menuFoto";
+import { ESQUEMA_MENU, FOTOS_POR_MES, MAX_FOTOS, contarProductos, fotosDisponibles, limpiarMenuLeido, mesMx, opcionesDeTamanos, type MenuLeido } from "@/lib/menuFoto";
 
-// Cuántas veces al día un dueño puede pedir que se lea su menú (cada lectura cuesta).
-const LECTURAS_POR_DIA = 6;
 const MAX_BYTES_FOTO = 3_000_000;
 const TIPOS = ["image/jpeg", "image/png", "image/webp"] as const;
 type Tipo = (typeof TIPOS)[number];
-
-const hoyMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
 const INSTRUCCIONES = `Lees fotos del menú de un negocio de comida en México para cargarlo a su menú digital.
 Las fotos pueden ser un menú impreso, un pizarrón, una lona o una lista escrita a mano en una hoja.
@@ -42,17 +38,25 @@ export async function leerMenuFoto(f: FormData): Promise<ResultadoLectura> {
     if (x.size > MAX_BYTES_FOTO) return { ok: false, mensaje: "Una de las fotos es muy pesada. Intenta con otra." };
   }
 
-  // Límite diario por dueño. Se guarda en app_metadata, que solo el servidor puede cambiar.
-  const hoy = hoyMx();
-  const previo = (user.app_metadata?.menu_foto || {}) as { dia?: string; n?: number; total?: number };
-  const usadas = previo.dia === hoy ? Number(previo.n) || 0 : 0;
-  if (usadas >= LECTURAS_POR_DIA) {
-    return { ok: false, mensaje: `Ya usaste las ${LECTURAS_POR_DIA} lecturas de hoy. Mañana puedes volver a intentarlo, o agrega tus platillos a mano.` };
+  // Límite de fotos al mes por negocio. Se guarda en app_metadata, que solo el servidor puede cambiar.
+  // Se descuentan antes de leer; si la lectura falla, se regresan.
+  const previo = (user.app_metadata?.menu_foto || {}) as { mes?: string; fotos?: number; total?: number };
+  const disponibles = fotosDisponibles(previo);
+  if (!disponibles) {
+    return { ok: false, mensaje: `Ya usaste tus ${FOTOS_POR_MES} fotos de este mes. El día 1 se renuevan; mientras, puedes agregar tus platillos a mano.` };
   }
-  const { error: errLimite } = await supabaseAdmin().auth.admin.updateUserById(user.id, {
-    app_metadata: { ...user.app_metadata, menu_foto: { dia: hoy, n: usadas + 1, total: (Number(previo.total) || 0) + 1 } },
+  if (fotos.length > disponibles) {
+    return { ok: false, mensaje: `Este mes te ${disponibles === 1 ? "queda 1 foto" : `quedan ${disponibles} fotos`}. Quita ${fotos.length - disponibles === 1 ? "una" : fotos.length - disponibles} para continuar.` };
+  }
+  const mes = mesMx();
+  const usadas = FOTOS_POR_MES - disponibles;
+  const anotar = (n: number, total: number) => supabaseAdmin().auth.admin.updateUserById(user.id, {
+    app_metadata: { ...user.app_metadata, menu_foto: { mes, fotos: n, total } },
   });
+  const totalPrevio = Number(previo.total) || 0;
+  const { error: errLimite } = await anotar(usadas + fotos.length, totalPrevio + fotos.length);
   if (errLimite) return { ok: false, mensaje: "No se pudo leer el menú en este momento. Intenta en un rato." };
+  const fallo = async (mensaje: string): Promise<ResultadoLectura> => { await anotar(usadas, totalPrevio); return { ok: false, mensaje }; };
 
   const imagenes = await Promise.all(fotos.map(async (x) => ({
     type: "image" as const,
@@ -62,7 +66,7 @@ export async function leerMenuFoto(f: FormData): Promise<ResultadoLectura> {
   try {
     const claude = new Anthropic({ timeout: 100_000, maxRetries: 1 });
     const r = await claude.beta.messages.create({
-      model: process.env.PIDEWAT_MODELO_MENU || "claude-opus-5-5",
+      model: "claude-opus-5-5", // el más preciso con letra a mano (decisión de Eduardo 2026-12-07)
       max_tokens: 16000,
       // Si el modelo se niega por error (falso positivo), la API reintenta sola con otro modelo
       betas: ["server-side-fallback-2026-07-01"],
@@ -78,17 +82,17 @@ export async function leerMenuFoto(f: FormData): Promise<ResultadoLectura> {
       }],
     });
     console.log("menu-foto", JSON.stringify({ negocio: negocio.id, fotos: fotos.length, modelo: r.model, uso: r.usage }));
-    if (r.stop_reason === "refusal") return { ok: false, mensaje: "No se pudo leer esa foto. Intenta con otra." };
-    if (r.stop_reason === "max_tokens") return { ok: false, mensaje: "Tu menú es muy largo para leerlo de una vez. Manda menos fotos a la vez (por ejemplo, una página por lectura)." };
+    if (r.stop_reason === "refusal") return await fallo("No se pudo leer esa foto. Intenta con otra; esta no se te descontó.");
+    if (r.stop_reason === "max_tokens") return await fallo("Tu menú es muy largo para leerlo de una vez. Manda menos fotos a la vez; estas no se te descontaron.");
     const bloque = r.content.find((b) => b.type === "text");
     const menu = limpiarMenuLeido(JSON.parse(bloque && "text" in bloque ? bloque.text : "{}"));
     if (!contarProductos(menu)) {
-      return { ok: false, mensaje: menu.aviso || "No encontramos platillos con precio en la foto. Intenta con una foto más cerca y con buena luz." };
+      return await fallo(`${menu.aviso || "No encontramos platillos con precio en la foto."} Intenta con una foto más cerca y con buena luz; esta no se te descontó.`);
     }
-    return { ok: true, menu, restantes: LECTURAS_POR_DIA - usadas - 1 };
+    return { ok: true, menu, restantes: disponibles - fotos.length };
   } catch (e) {
     console.error("menu-foto error", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
-    return { ok: false, mensaje: "No se pudo leer el menú en este momento. Revisa tu conexión e intenta otra vez." };
+    return await fallo("No se pudo leer el menú en este momento. Intenta otra vez; no se te descontaron fotos.");
   }
 }
 

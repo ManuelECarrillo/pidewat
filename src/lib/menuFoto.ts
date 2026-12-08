@@ -15,7 +15,17 @@ export type ProductoLeido = {
 export type CategoriaLeida = { nombre: string; productos: ProductoLeido[] };
 export type MenuLeido = { categorias: CategoriaLeida[]; aviso: string };
 
-export const MAX_FOTOS = 4;
+export const MAX_FOTOS = 4; // por lectura
+export const FOTOS_POR_MES = 4; // por negocio, se renueva el día 1 (decisión de Eduardo 2026-12-07)
+
+// Mes actual en hora de México, ej. "2026-12"
+export const mesMx = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date()).slice(0, 7);
+// Cuántas fotos le quedan este mes, según lo guardado en app_metadata.menu_foto
+export function fotosDisponibles(meta: unknown): number {
+  const m = (meta && typeof meta === "object" ? meta : {}) as { mes?: string; fotos?: number };
+  const usadas = m.mes === mesMx() ? Math.max(0, Number(m.fotos) || 0) : 0;
+  return Math.max(0, FOTOS_POR_MES - usadas);
+}
 export const MAX_PRODUCTOS = 150;
 const MAX_CATEGORIAS = 30;
 
