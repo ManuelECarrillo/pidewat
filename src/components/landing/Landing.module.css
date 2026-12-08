@@ -202,11 +202,13 @@
 .demoPasos .demoPasoActivo span { color: var(--wa); }
 .demoTelefono { display: grid; justify-items: center; gap: 14px; order: 1; }
 .demoAviso { font-size: .85rem; color: #cfc8bf; text-align: center; }
-.telefonoDemo { width: min(340px, 92vw); }
+/* Claude (2026-12-08, Eduardo: «en la demo del teléfono no se puede deslizar para abajo»): en celular el teléfono
+   ocupaba casi toda la pantalla y atrapaba el gesto. Ahora su alto cabe en la pantalla con margen y deja orilla para deslizar. */
+.telefonoDemo { width: min(340px, 78vw, calc((100vh - 170px) * 9 / 18.5)); width: min(340px, 78vw, calc((100svh - 170px) * 9 / 18.5)); }
 .telefonoDemo .telefonoPantalla { aspect-ratio: 9 / 18.5; }
 
 .demo { height: 100%; color: var(--tinta); font-size: 14px; }
-.dPantalla { height: 100%; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding-bottom: 14px; }
+.dPantalla { height: 100%; overflow-y: auto; overscroll-behavior-y: auto; /* al llegar al final, el gesto sigue y baja la página */ display: flex; flex-direction: column; padding-bottom: 14px; }
 .dCats { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 12px 6px; }
 .dCat, .dCatActiva { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--linea); background: #fff; color: var(--gris); transition: background .15s, color .15s; }
 .dCatActiva { background: var(--tinta); color: #fff; border-color: var(--tinta); }
