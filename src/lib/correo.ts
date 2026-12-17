@@ -60,3 +60,16 @@ export function correoAcceso(para: string, negocio: string, url: string) {
     plantilla("Tu panel de Pidewat está listo", `Toca el botón para entrar al panel de ${negocio}. Ahí eliges tu contraseña y configuras tu menú. El botón sirve una sola vez.`, "Entrar a mi panel", url),
     `Entra a tu panel de Pidewat (sirve una sola vez y vence en 1 hora): ${url}`);
 }
+
+// Aviso interno para Eduardo cada vez que entra un negocio nuevo, para darle seguimiento el mismo día.
+// Va a AVISO_ALTAS_PARA (o, si no existe, a la misma cuenta que manda los correos). Nunca frena el alta.
+export async function avisarAlta(datos: { tipo: "prueba" | "demo"; negocio: string; giro: string; whatsapp: string; utm: Record<string, string> }) {
+  const para = process.env.AVISO_ALTAS_PARA || process.env.SMTP_USER;
+  if (!correoActivo() || !para) return;
+  const que = datos.tipo === "prueba" ? "empezó su prueba gratis (Esencial)" : "pidió demostración (Restaurante)";
+  const origenTxt = datos.utm.utm_campaign ? `${datos.utm.utm_source || "?"} / ${datos.utm.utm_campaign}${datos.utm.utm_content ? ` / ${datos.utm.utm_content}` : ""}` : datos.utm.fbclid ? "anuncio de Meta (sin UTM)" : "directo u orgánico";
+  const lineas = [`${datos.negocio} ${que}.`, `Giro: ${datos.giro || "sin dato"}`, `WhatsApp: ${datos.whatsapp}`, `Llegó por: ${origenTxt}`];
+  const texto = lineas.join("\n");
+  const html = `<!doctype html><html lang="es"><body style="font-family:Arial,Helvetica,sans-serif;color:#1d1b19">${lineas.map((l) => `<p style="margin:0 0 8px">${esc(l)}</p>`).join("")}</body></html>`;
+  try { await enviar(para, `Pidewat: alta nueva · ${datos.negocio}`, html, texto); } catch (e) { console.error("aviso alta", e instanceof Error ? e.message : e); }
+}

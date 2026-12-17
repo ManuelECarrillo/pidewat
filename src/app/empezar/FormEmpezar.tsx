@@ -17,7 +17,13 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
   const [local, setLocal] = useState<"" | "sin-mesas" | "con-mesas">("");
   const [utm, setUtm] = useState("{}");
   const camposRef = useRef<Record<string, HTMLInputElement | null>>({});
+  const [eventoMeta] = useState(() => crypto.randomUUID());
   useEffect(() => { guardarUtm(); setUtm(JSON.stringify(leerUtm())); medir("registro_inicio", { unaVez: true, detalle: plan }); }, [plan]);
+  useEffect(() => {
+    if (!r?.ok || !r.eventoMeta || !r.nombreEventoMeta || !r.contenidoMeta) return;
+    // El navegador y la API usan el mismo id para que Meta no cuente dos veces una conversión.
+    window.dispatchEvent(new CustomEvent("pidewat:conversion-meta", { detail: { eventId: r.eventoMeta, nombre: r.nombreEventoMeta, contenido: r.contenidoMeta } }));
+  }, [r]);
   useEffect(() => {
     if (r && !r.ok && r.campo) camposRef.current[r.campo]?.focus();
   }, [r]);
@@ -52,6 +58,7 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
     <form action={enviar} className="card" style={{ marginTop: 18 }} noValidate>
       <input type="hidden" name="plan" value={plan} />
       <input type="hidden" name="utm" value={utm} />
+      <input type="hidden" name="meta_event_id" value={eventoMeta} />
       <input type="hidden" name="giro" value={giro} />
       <input type="hidden" name="local" value={local} />
       <Antirrobot />

@@ -21,6 +21,7 @@ const INCLUYE_ESENCIAL = [
   "Carrito con cantidades y total",
   "Pedidos ordenados a tu WhatsApp",
   "Tu QR listo para imprimir",
+  "Carga tu menú con una foto: la app lee tus productos y precios",
   "Panel para cambiar precios y agotados desde el celular",
   "Anota en tu panel los pedidos que te hacen en persona",
   "Tu cliente ve su número de pedido y cuándo está listo (beta)",
@@ -84,6 +85,7 @@ export default async function Landing() {
               <ul className={s.heroGarantias}>
                 <li>{DIAS_PRUEBA} días gratis</li>
                 <li>Sin tarjeta</li>
+                <li>Después, {dinero(PLANES.base.mensual)} al mes</li>
                 <li>Sin comisión por pedido</li>
               </ul>
             </div>
@@ -149,7 +151,7 @@ export default async function Landing() {
                   </div>
                   <span className={s.pasoNum}>1</span>
                   <h3>Armas tu menú en minutos</h3>
-                  <p>Creas tu cuenta y agregas tus productos, precios, tamaños y extras desde el celular. Sin esperar a nadie.</p>
+                  <p>Creas tu cuenta y le tomas foto a tu menú: tus productos y precios se cargan solos y tú los revisas. Luego ajustas tamaños y extras desde el celular. Sin esperar a nadie.</p>
                 </Revelar>
               <Revelar como="li" className={s.paso} retraso={100}>
                   <div className={s.pasoVisual} aria-hidden="true">
