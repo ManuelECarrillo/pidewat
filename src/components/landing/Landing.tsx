@@ -13,6 +13,8 @@ import s from "./Landing.module.css";
 // Regla: aquí solo se anuncia lo que ya funciona. Pidewat está en beta con un solo plan (2026-12-02).
 
 const ESENCIAL = "/empezar?plan=esencial";
+// «Cargar el menú con una foto» solo se anuncia si la lectura con IA está activada en este entorno.
+const FOTO = Boolean(process.env.ANTHROPIC_API_KEY);
 
 const INCLUYE_ESENCIAL = [
   "Menú digital con tu logo y tus colores",
@@ -21,7 +23,7 @@ const INCLUYE_ESENCIAL = [
   "Carrito con cantidades y total",
   "Pedidos ordenados a tu WhatsApp",
   "Tu QR listo para imprimir",
-  ...(process.env.ANTHROPIC_API_KEY ? ["Importa los platillos de una foto y revisa los precios"] : []),
+  ...(FOTO ? ["Carga tu menú con una foto: la app lee platillos y precios"] : []),
   "Panel para cambiar precios y agotados desde el celular",
   "Anota en tu panel los pedidos que te hacen en persona",
   "Tu cliente ve su número de pedido y cuándo está listo (beta)",
@@ -38,6 +40,7 @@ const PREGUNTAS = [
   { p: "¿Mis clientes tienen que descargar una aplicación?", r: "No. Abren tu menú con un link o escaneando tu QR, y piden desde ahí." },
   { p: "¿Puedo usar mi WhatsApp actual?", r: "Sí. El pedido te llega a tu WhatsApp de siempre, ya ordenado y con su total." },
   { p: "¿Pidewat cobra comisión por pedido?", r: "No. Solo pagas tu mensualidad, vendas lo que vendas." },
+  ...(FOTO ? [{ p: "¿Tengo que escribir todo mi menú?", r: "No. Le tomas foto a tu menú impreso, a tu pizarrón o a una hoja escrita a mano, y la app pasa tus platillos y precios. Antes de guardar los revisas y corriges lo que haga falta. En la prueba gratis puedes cargar 1 foto y con tu plan, 4 al mes." }] : []),
   { p: "¿Puedo cambiar precios y productos?", r: "Sí, desde tu panel en el celular: precios, fotos, horario y marcar productos como agotados." },
   { p: `¿Qué pasa después de los ${DIAS_PRUEBA} días?`, r: "Te avisamos antes. Si quieres seguir, activas tu mensualidad con Mercado Pago; nunca se cobra nada sin que tú lo autorices. Si no, tu menú se pausa y no pagas nada." },
   { p: "¿Cómo cancelo?", r: "Desde tu panel, cuando quieras. No hay plazos forzosos." },
@@ -82,6 +85,12 @@ export default async function Landing() {
                 <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar {DIAS_PRUEBA} días gratis</BotonProbar>
                 <BotonVerDemo className={s.botonSecundario}>Probar un pedido ↓</BotonVerDemo>
               </div>
+              {FOTO && (
+                <p className={s.heroFoto}>
+                  <IconoCamara />
+                  <span><strong>¿Ya tienes menú impreso?</strong> Tómale una foto y tus platillos y precios se cargan solos.</span>
+                </p>
+              )}
               <ul className={s.heroGarantias}>
                 <li>Sin tarjeta</li>
                 <li>Sin comisión por pedido</li>
@@ -145,12 +154,21 @@ export default async function Landing() {
                     <div className={s.papel}>
                       <span>MENÚ</span><i /><i /><i /><i />
                     </div>
-                    <span className={s.pasoFlecha}>→</span>
+                    <span className={FOTO ? `${s.pasoFlecha} ${s.pasoCamara}` : s.pasoFlecha}>{FOTO ? <IconoCamara /> : "→"}</span>
                     <div className={s.mini}><MenuMini conCarrito={false} /></div>
                   </div>
                   <span className={s.pasoNum}>1</span>
-                  <h3>Armas tu menú en minutos</h3>
-                  <p>Escribe el nombre y el precio de un platillo. Después puedes agregar fotos, tamaños y extras desde el celular.</p>
+                  {FOTO ? (
+                    <>
+                      <h3>Le tomas foto a tu menú</h3>
+                      <p>Tu menú impreso, tu pizarrón o una hoja escrita a mano. La app lee tus platillos y precios, tú los revisas y listo. También puedes escribirlos uno por uno.</p>
+                    </>
+                  ) : (
+                    <>
+                      <h3>Armas tu menú en minutos</h3>
+                      <p>Escribe el nombre y el precio de un platillo. Después puedes agregar fotos, tamaños y extras desde el celular.</p>
+                    </>
+                  )}
                 </Revelar>
               <Revelar como="li" className={s.paso} retraso={100}>
                   <div className={s.pasoVisual} aria-hidden="true">
@@ -239,5 +257,14 @@ export default async function Landing() {
       </footer>
       <CtaMovil href={ESENCIAL}>Probar {DIAS_PRUEBA} días gratis</CtaMovil>
     </div>
+  );
+}
+
+function IconoCamara() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4V8Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
   );
 }
