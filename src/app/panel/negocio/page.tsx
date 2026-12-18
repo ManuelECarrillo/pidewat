@@ -16,6 +16,8 @@ export default async function PanelNegocio({ searchParams }: { searchParams: Pro
     <form action={guardarNegocio} className="stack" style={{ maxWidth: 640 }}>
       <h1 style={{ fontSize: "1.5rem" }}>Mi negocio</h1>
       {ok && <div className="alerta alerta-ok">Cambios guardados. Tu menú se actualiza en menos de un minuto.</div>}
+      {error === "guardar" && <p className="alerta alerta-bad" role="alert">No se guardaron los cambios. Revisa la conexión e inténtalo de nuevo.</p>}
+      {error === "entrega" && <p className="alerta alerta-bad" role="alert">Elige al menos una forma de recibir pedidos.</p>}
       {error === "whatsapp" && <div className="alerta alerta-bad">Revisa el número de WhatsApp: 10 dígitos, ej. 618 123 4567.</div>}
 
       <div className="card">

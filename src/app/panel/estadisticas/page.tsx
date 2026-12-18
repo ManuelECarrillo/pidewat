@@ -27,13 +27,13 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
   const previo = periodo(tipo, atras + 1);
 
   const leer = async (desde: Date, hasta: Date) => {
-    const [{ data: wa }, { data: app }] = await Promise.all([
-      sb.from("order_events").select("total, items, created_at").eq("business_id", negocio.id)
+    const [{ data: wa, count: nWa }, { data: app, count: nApp }] = await Promise.all([
+      sb.from("order_events").select("total, items, created_at", { count: "exact" }).eq("business_id", negocio.id)
         .gte("created_at", desde.toISOString()).lt("created_at", hasta.toISOString()).limit(5000),
-      sb.from("orders").select("total, items, created_at").eq("business_id", negocio.id).neq("estado", "cancelado")
+      sb.from("orders").select("total, items, created_at", { count: "exact" }).eq("business_id", negocio.id).neq("estado", "cancelado")
         .gte("created_at", desde.toISOString()).lt("created_at", hasta.toISOString()).limit(5000),
     ]);
-    return { wa: (wa || []) as Fila[], app: (app || []) as Fila[] };
+    return { parcial: !wa || !app || nWa !== wa.length || nApp !== app.length, wa: (wa || []) as Fila[], app: (app || []) as Fila[] };
   };
   const [actual, anterior] = await Promise.all([leer(p.inicio, p.fin), leer(previo.inicio, previo.fin)]);
 
@@ -71,7 +71,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
     <div className="stack estadisticas">
       <div>
         <h1 style={{ margin: 0, fontSize: "1.5rem" }}>Estadísticas</h1>
-        <p className="small muted" style={{ margin: "4px 0 0" }}>Lo que te pidieron por tu menú de Pidewat y lo que anotaste en «Pedidos».</p>
+        <p className="small muted" style={{ margin: "4px 0 0" }}>Incluye intentos de WhatsApp y pedidos con número. El importe no representa ventas cobradas.</p>
       </div>
 
       <nav className="seg" aria-label="Ver por">
@@ -90,15 +90,17 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
           : <span className="btn btn-sm periodo-vacio" aria-hidden="true">Después ›</span>}
       </div>
 
+      {(actual.parcial || anterior.parcial) && <div role="alert" className="alerta">Faltan datos de {actual.parcial ? "este periodo" : "la comparación anterior"}. Revisa un periodo más corto o vuelve a cargar.</div>}
+      {!actual.parcial && <>
       <section className="card stats-cifras" aria-label="Resumen">
         <div>
-          <div className="small muted">Te pidieron</div>
+          <div className="small muted">Importe estimado</div>
           <div className="kpi">{dinero(total.monto)}</div>
-          {dif && <div className="small muted">{dif} {vsTexto} ({dinero(totalAntes.monto)})</div>}
+          {!anterior.parcial && dif && <div className="small muted">{dif} {vsTexto} ({dinero(totalAntes.monto)})</div>}
         </div>
         <div className="row stats-dos">
-          <div><div className="kpi kpi-chico">{total.pedidos}</div><div className="small muted">pedidos</div></div>
-          <div><div className="kpi kpi-chico">{dinero(Math.round(promedio))}</div><div className="small muted">por pedido en promedio</div></div>
+          <div><div className="kpi kpi-chico">{total.pedidos}</div><div className="small muted">registros</div></div>
+          <div><div className="kpi kpi-chico">{dinero(Math.round(promedio))}</div><div className="small muted">promedio por registro</div></div>
         </div>
       </section>
 
@@ -122,7 +124,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
 
       {top.length > 0 && (
         <section className="card" aria-labelledby="mas-pedido">
-          <h2 id="mas-pedido" style={{ fontSize: "1.1rem", margin: "0 0 6px" }}>Lo que más te pidieron</h2>
+          <h2 id="mas-pedido" style={{ fontSize: "1.1rem", margin: "0 0 6px" }}>Platillos más elegidos</h2>
           <ol className="top-productos">
             {top.map(([nombre, x]) => (
               <li key={nombre}><span>{nombre}</span><span className="muted">{x.cantidad} · {dinero(x.monto)}</span></li>
@@ -139,6 +141,7 @@ export default async function Estadisticas({ searchParams }: { searchParams: Pro
         </ul>
         <p className="small muted" style={{ margin: "8px 0 0" }}>Un pedido por WhatsApp cuenta cuando el cliente toca «Enviar pedido». La app no sabe si lo mandó ni si te pagó, así que compáralo con lo que cobraste. Los pedidos cancelados en «Pedidos» no cuentan.</p>
       </section>
+      </>}
     </div>
   );
 }

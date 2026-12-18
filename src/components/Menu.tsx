@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Categoria, NegocioMenu, Producto } from "@/lib/tipos";
+import { textoWhatsapp as formatearMensaje } from "./landing/formatoWa";
+import IlustracionPlato from "./IlustracionPlato";
+import { medir } from "@/lib/medicion";
 import { dinero } from "@/lib/formato";
 import { abiertoAhora, proximaApertura } from "@/lib/horario";
 import { linkWhatsapp, mensajePedido, totalPedido, type LineaPedido } from "@/lib/whatsapp";
@@ -10,6 +13,8 @@ import { codificar, decodificar, extraDe, faltaEnSeleccion, limpiarOpciones, tex
 // La llave de cada línea del carrito es el id del producto, o "id~ing1|ing2" si le quitaron ingredientes,
 // o "id~ing1|ing2~0.1,1.0" si además eligió tamaño o extras (ver lib/opciones).
 // Así "3 hot dogs normales" y "1 sin mayonesa" son líneas distintas con su propio contador.
+const normalizar = (valor: string) => valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
+
 type Carrito = Record<string, number>;
 type Tipo = "mesa" | "recoger" | "domicilio";
 type Eleccion = { p: Producto; sin: string[]; sel: Seleccion; cantidad: number };
@@ -38,6 +43,9 @@ export default function Menu({
   const clave = `pidewat:${negocio.slug}${mostrador ? ":mostrador" : ""}`;
   const [carrito, setCarrito] = useState<Carrito>({});
   const [abierto, setAbierto] = useState(false);
+  const demo = negocio.id === "demo";
+  const [ejemplo, setEjemplo] = useState("");
+  const vista = useRef<HTMLDialogElement>(null);
   const [buscar, setBuscar] = useState("");
   const [catActiva, setCatActiva] = useState<string | null>(null);
   const [eleccion, setEleccion] = useState<Eleccion | null>(null);
@@ -66,32 +74,34 @@ export default function Menu({
     const m = new URLSearchParams(window.location.search).get("mesa")?.trim().slice(0, 6);
     if (m) { setMesa(m); setTipo("mesa"); }
   }, [mostrador, negocio.accepts_table]);
-  const [nombre, setNombre] = useState("");
-  const [direccion, setDireccion] = useState("");
+  const [nombre, setNombre] = useState(demo ? "Alex" : "");
+  const [direccion, setDireccion] = useState(demo ? "Calle de ejemplo 12" : "");
   const [notas, setNotas] = useState("");
 
   // El carrito y los datos del cliente se recuerdan en este celular
   useEffect(() => {
+    if (demo) return;
     try {
       const g = JSON.parse(localStorage.getItem(clave) || "{}");
       if (g.carrito) setCarrito(g.carrito);
       if (g.nombre && !mostrador) setNombre(g.nombre);
       if (g.direccion && !mostrador) setDireccion(g.direccion);
     } catch {}
-  }, [clave, mostrador]);
+  }, [clave, mostrador, demo]);
   useEffect(() => {
+    if (demo) return;
     try { localStorage.setItem(clave, JSON.stringify(mostrador ? { carrito } : { carrito, nombre, direccion })); } catch {}
-  }, [clave, carrito, nombre, direccion, mostrador]);
+  }, [clave, carrito, nombre, direccion, mostrador, demo]);
 
   // Último pedido con número hecho desde este celular: si cierra la pestaña, puede volver a ver cómo va
   const [miPedido, setMiPedido] = useState<{ id: string; numero: number } | null>(null);
   useEffect(() => {
-    if (mostrador) return;
+    if (mostrador || demo) return;
     try {
       const u = JSON.parse(localStorage.getItem(`${clave}:ultimo`) || "null");
       if (u?.id && Date.now() - Number(u.t) < 12 * 3_600_000) setMiPedido({ id: String(u.id), numero: Number(u.numero) });
     } catch {}
-  }, [clave, mostrador]);
+  }, [clave, mostrador, demo]);
   const recordarPedido = (o: { id: string; numero: number }) => {
     try { localStorage.setItem(`${clave}:ultimo`, JSON.stringify({ ...o, t: Date.now() })); } catch {}
   };
@@ -138,8 +148,8 @@ export default function Menu({
     setEleccion(null);
   };
 
-  const q = buscar.trim().toLowerCase();
-  const visibles = q ? productos.filter((p) => (p.name + " " + (p.description || "")).toLowerCase().includes(q)) : productos;
+  const q = normalizar(buscar.trim());
+  const visibles = q ? productos.filter((p) => normalizar(p.name + " " + (p.description || "")).includes(q)) : productos;
   const grupos = [
     ...categorias.map((c) => ({ id: c.id, nombre: c.name, items: visibles.filter((p) => p.category_id === c.id) })),
     { id: "otros", nombre: "Otros", items: visibles.filter((p) => !p.category_id || !categorias.some((c) => c.id === p.category_id)) },
@@ -249,7 +259,14 @@ export default function Menu({
 
   function enviarPorWhatsapp(sinContar = false) {
     const texto = textoWhatsapp();
-    if (negocio.id !== "demo" && !sinContar) {
+    if (demo) {
+      setEjemplo(texto);
+      setAbierto(false);
+      vista.current?.showModal();
+      medir("demo_interaccion", { unaVez: true, detalle: "pedido_demo" });
+      return;
+    }
+    if (!sinContar) {
       const cuerpo = JSON.stringify({ business_id: negocio.id, order_type: tipo, items: itemsServidor() });
       try { navigator.sendBeacon("/api/pedido", new Blob([cuerpo], { type: "application/json" })); } catch {}
     }
@@ -271,6 +288,16 @@ export default function Menu({
 
   return (
     <>
+      {demo && (
+        <dialog ref={vista} className="vista-demo" aria-labelledby="titulo-demo">
+          <span className="paso">Simulación · Sin envío</span>
+          <h2 id="titulo-demo">Así llega el pedido</h2>
+          <pre>{formatearMensaje(ejemplo)}</pre>
+          <a className="btn btn-p btn-block" href="/empezar" onClick={() => medir("probar_click", { detalle: "pedido_demo" })}>Crear mi menú gratis</a>
+          <button className="btn btn-block" onClick={() => { vista.current?.close(); setAbierto(true); }}>Editar pedido</button>
+          <button className="btn btn-block" onClick={() => { vista.current?.close(); setCarrito({}); setNotas(""); }}>Probar otro pedido</button>
+        </dialog>
+      )}
       <div className="wrap" style={{ paddingBottom: 8 }}>
         {cerrado && (
           <div className="cerrado-aviso" role="status">
@@ -290,7 +317,7 @@ export default function Menu({
         {!q && grupos.length > 1 && (
           <nav className="tabs" aria-label="Categorías del menú" style={{ marginTop: 10 }}>
             {grupos.map((g) => (
-              <a key={g.id} href={`#c-${g.id}`} className={`tab ${catActiva === g.id ? "on" : ""}`} aria-current={catActiva === g.id ? "true" : undefined} onClick={() => setCatActiva(g.id)}>
+              <a key={g.id} href={`#c-${g.id}`} className={`tab ${(catActiva ?? grupos[0].id) === g.id ? "on" : ""}`} aria-current={(catActiva ?? grupos[0].id) === g.id ? "true" : undefined} onClick={() => setCatActiva(g.id)}>
                 {g.nombre}
               </a>
             ))}
@@ -307,7 +334,9 @@ export default function Menu({
               const inicialPlatillo = p.name.trim().charAt(0).toUpperCase() || "•";
               return (
                 <article key={p.id} className={`prod ${p.available ? "" : "agotado"}`}>
-                  {p.image_url ? (
+                  {demo ? (
+                    <div className="prod-img"><IlustracionPlato nombre={p.name} /></div>
+                  ) : p.image_url ? (
                     <img className="prod-img prod-img-foto" src={p.image_url} alt="" loading="lazy" decoding="async" width={96} height={108} />
                   ) : (
                     <div className="prod-img prod-img-sello" aria-hidden="true">
@@ -349,7 +378,10 @@ export default function Menu({
             </div>
           </section>
         ))}
-        {!grupos.length && <p className="muted" style={{ padding: "24px 0" }}>{q ? "No encontramos nada con esa palabra." : "Pronto verás aquí el menú."}</p>}
+        {!grupos.length && <div className="sin-resultados" role="status">
+          {q ? <><p>No hay coincidencias. Prueba con otra palabra.</p>
+            <button className="btn" onClick={() => setBuscar("")}>Ver todo el menú</button></> : <p>Pronto verás aquí el menú.</p>}
+        </div>}
       </div>
 
       {piezas > 0 && !abierto && !cerrado && (
@@ -456,10 +488,10 @@ export default function Menu({
               ) : (
                 <>
                   <button className="btn btn-wa btn-block" style={{ fontSize: "1.05rem", padding: 14 }} disabled={!lineas.length || Boolean(cerrado) || enviando} onClick={() => enviar()}>
-                    {cerrado ? "Cerrado ahorita" : enviando ? "Preparando tu pedido…" : conSeguimiento ? "Hacer pedido" : "Enviar pedido por WhatsApp"}
+                    {cerrado ? "Cerrado ahorita" : enviando ? "Preparando tu pedido…" : demo ? "Ver mensaje de ejemplo" : conSeguimiento ? "Hacer pedido" : "Enviar pedido por WhatsApp"}
                   </button>
                   <p className="small muted" style={{ textAlign: "center", margin: "8px 0 0" }}>
-                    {conSeguimiento
+                    {demo ? "Simulación. No se enviará ningún mensaje." : conSeguimiento
                       ? "Te damos tu número de pedido y lo mandas por WhatsApp. Ahí mismo ves cuando esté listo."
                       : "Se abre WhatsApp con tu pedido ya escrito. Solo dale enviar."}
                   </p>

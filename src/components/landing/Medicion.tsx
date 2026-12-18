@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { guardarUtm, medir } from "@/lib/medicion";
 
@@ -22,9 +21,9 @@ export function BotonProbar({
   href, origen, className, children,
 }: { href: string; origen: Origen; className?: string; children: ReactNode }) {
   return (
-    <Link href={href} className={className} onClick={() => medir("probar_click", { detalle: origen })}>
+    <a href={href} className={className} onClick={() => medir("probar_click", { detalle: origen })}>
       {children}
-    </Link>
+    </a>
   );
 }
 

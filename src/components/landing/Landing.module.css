@@ -84,23 +84,15 @@
 
 /* ---------- Hero ---------- */
 .hero { padding: 36px 0 56px; position: relative; }
-.hero::before {
-  content: ""; position: absolute; inset: 0 0 auto 0; height: 100%; pointer-events: none;
-  background:
-    radial-gradient(60% 50% at 85% 20%, rgba(31, 138, 76, .10), transparent 70%),
-    radial-gradient(40% 40% at 10% 90%, rgba(228, 87, 46, .07), transparent 70%);
-}
+.hero { background: radial-gradient(ellipse at 85% 65%, #dff3d8, transparent 50%), linear-gradient(120deg, #fffaf0, #f2f6ee) }
 .heroGrid { position: relative; display: grid; gap: 40px; }
 .etiqueta {
   display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--verde-osc); background: var(--verde-claro); padding: 7px 12px; border-radius: 999px; margin-bottom: 18px;
 }
 .heroTitulo { font-size: clamp(2.35rem, 9.2vw, 4.6rem); line-height: 1.02; font-weight: 800; letter-spacing: -.035em; text-wrap: balance; }
-.heroTitulo em { font-style: normal; color: var(--tomate); position: relative; white-space: nowrap; }
-.heroTitulo em::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: .04em; height: .12em; border-radius: 4px;
-  background: currentColor; opacity: .25;
-}
+.heroTitulo em { font-style: normal; color:#10704a; position: relative; white-space: nowrap; }
+.heroTitulo em::after { content:""; position:absolute; bottom:0; left:1%; width:98%; height:.09em; background:#ffb746; border-radius:100%; transform:rotate(-1deg) }
 .heroSub { margin-top: 18px; font-size: clamp(1.05rem, 2.6vw, 1.25rem); color: var(--gris); max-width: 34em; text-wrap: pretty; }
 .heroCtas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .heroCtas > * { flex: 1 1 auto; }
@@ -398,3 +390,23 @@
 /* Beta: un solo plan, centrado */
 .beta { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--verde) 22%, var(--linea)); border-radius: 999px; background: var(--crema-2); color: var(--verde-osc); font: 700 .62rem/1.4 var(--display); letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
 .planesUno { grid-template-columns: minmax(0, 520px) !important; justify-content: center; margin-inline: auto; }
+
+.hero .etiqueta { color:#115840; background:transparent; padding:0; display:flex; align-items:center; gap:9px; font-size:.74rem }
+.hero .etiqueta::before { content:""; width:24px; height:3px; background:#ef8528 }
+.heroTitulo { margin-top:18px; color:#122f27; font-size:clamp(2.6rem, 6vw, 4.65rem); letter-spacing:-.045em }
+.heroSub { color:#40584e; line-height:1.5 }
+.heroGarantias { color:#40584e; font-size:.875rem }
+.heroGarantias li:last-child { flex-basis:100% }
+.heroGarantias li:last-child::before { content:none }
+.heroVisual::before { content:""; position:absolute; inset:3% 0 5%; border-radius:50%; background:radial-gradient(#16563935 1.4px, transparent 1.5px) 0 0/16px 16px; mask-image:radial-gradient(ellipse,black 60%,transparent 72%) }
+@media(max-width:719px){
+ .hero { padding-top:26px }
+ .heroTitulo { font-size:clamp(2.1rem,10.6vw,3.5rem); text-wrap:pretty }
+ .heroCtas { margin-top:20px; gap:8px }
+ .heroCtas > * { flex-basis:100% }
+ .heroSub { font-size:1rem; margin-top:14px }
+ .heroGarantias { margin-top:12px; justify-content:center; text-align:center; font-size:.82rem }
+ .heroGrid { gap:32px }
+}
+
+@media(min-width:960px) { .heroTitulo { font-size:clamp(3.25rem,5.1vw,4.3rem); text-wrap:balance } }

@@ -24,7 +24,8 @@ export async function GET() {
   const consulta = (cols: string) => sb.from("orders").select(cols)
     .eq("business_id", negocio.id).or(`created_at.gte.${desde},and(estado.in.(nuevo,preparando),created_at.gte.${pendientes})`).order("created_at", { ascending: false }).limit(200);
   let { data, error } = await consulta(`${COLUMNAS}, origen`);
-  if (error) ({ data } = await consulta(COLUMNAS)); // aún sin la columna origen (migración 2026-12-02)
+  if (error) ({ data, error } = await consulta(COLUMNAS)); // aún sin la columna origen (migración 2026-12-02)
+  if (error || !data) return NextResponse.json({ ok: false }, { status: 503 });
   // Se piden los 200 más nuevos (si hubiera más, nunca se esconden los recientes) y se entregan del más viejo al más nuevo
   return NextResponse.json({ ok: true, ordenes: [...(data || [])].reverse() }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -34,6 +35,6 @@ export async function POST(req: Request) {
   if (!negocio) return NextResponse.json({ ok: false }, { status: 403 });
   const b = await req.json().catch(() => ({}));
   if (!UUID.test(String(b.id)) || !ESTADOS.has(String(b.estado))) return NextResponse.json({ ok: false }, { status: 400 });
-  const { error } = await sb.from("orders").update({ estado: b.estado, updated_at: new Date().toISOString() }).eq("id", b.id).eq("business_id", negocio.id);
-  return NextResponse.json({ ok: !error });
+  const { error, count } = await sb.from("orders").update({ estado: b.estado, updated_at: new Date().toISOString() }, { count: "exact" }).eq("id", b.id).eq("business_id", negocio.id);
+  return NextResponse.json({ ok: !error && count === 1 });
 }

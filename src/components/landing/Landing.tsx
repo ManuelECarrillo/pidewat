@@ -1,7 +1,7 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { PLANES, DIAS_PRUEBA } from "@/lib/planes";
-import { dinero } from "@/lib/formato";
+import { dinero, siteUrl } from "@/lib/formato";
 import { BotonProbar, BotonVerDemo, MedirVisita } from "./Medicion";
 import { BurbujaWhatsapp, Captura, MenuMini, Telefono } from "./Mockups";
 import CtaMovil from "./CtaMovil";
@@ -21,6 +21,7 @@ const INCLUYE_ESENCIAL = [
   "Carrito con cantidades y total",
   "Pedidos ordenados a tu WhatsApp",
   "Tu QR listo para imprimir",
+  ...(process.env.ANTHROPIC_API_KEY ? ["Importa los platillos de una foto y revisa los precios"] : []),
   "Panel para cambiar precios y agotados desde el celular",
   "Anota en tu panel los pedidos que te hacen en persona",
   "Tu cliente ve su número de pedido y cuándo está listo (beta)",
@@ -45,7 +46,7 @@ const PREGUNTAS = [
 
 export default async function Landing() {
   // QR real que abre el menú de demostración de Pidewat
-  const qr = await QRCode.toString("https://pidewat.vercel.app/demo", { type: "svg", margin: 0, color: { dark: "#1d1b19", light: "#ffffff" } });
+  const qr = await QRCode.toString(siteUrl() + "/demo", { type: "svg", margin: 0, color: { dark: "#1d1b19", light: "#ffffff" } });
 
   return (
     <div className={s.lp}>
@@ -61,7 +62,7 @@ export default async function Landing() {
             <a href="#preguntas">Preguntas</a>
           </nav>
           <div className={s.barraAcciones}>
-            <Link href="/entrar" className={s.entrar}>Entrar</Link>
+            <a href="/entrar" className={s.entrar}>Entrar</a>
             <BotonProbar href={ESENCIAL} origen="barra" className={`${s.botonChico} ${s.barraProbar}`}>Probar gratis</BotonProbar>
           </div>
         </div>
@@ -72,19 +73,19 @@ export default async function Landing() {
         <section id="inicio" className={s.hero}>
           <div className={`${s.contenedor} ${s.heroGrid}`}>
             <div className={s.heroTexto}>
-              <p className={s.etiqueta}>Para taquerías, hamburgueserías, puestos y fondas</p>
-              <h1 className={s.heroTitulo}>Deja de tomar pedidos <em>a medias</em> por WhatsApp</h1>
+              <p className={s.etiqueta}>Para puestos, taquerías y fondas</p>
+              <h1 className={s.heroTitulo}>Pedidos completos en tu <em>WhatsApp</em></h1>
               <p className={s.heroSub}>
-                Tus clientes eligen productos, tamaños y extras desde un menú digital. Tú recibes el pedido completo, con su total y listo para atender.
+                Comparte tu menú con un enlace o QR. Tu cliente elige platillos y extras. Tú recibes un solo mensaje con todo el pedido y el total.
               </p>
               <div className={s.heroCtas}>
                 <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar {DIAS_PRUEBA} días gratis</BotonProbar>
-                <BotonVerDemo className={s.botonSecundario}>Ver cómo funciona</BotonVerDemo>
+                <BotonVerDemo className={s.botonSecundario}>Probar un pedido ↓</BotonVerDemo>
               </div>
               <ul className={s.heroGarantias}>
-                <li>{DIAS_PRUEBA} días gratis</li>
                 <li>Sin tarjeta</li>
                 <li>Sin comisión por pedido</li>
+                <li>Después de la prueba, {dinero(PLANES.base.mensual)} MXN al mes</li>
               </ul>
             </div>
             <div className={s.heroVisual}>
@@ -149,7 +150,7 @@ export default async function Landing() {
                   </div>
                   <span className={s.pasoNum}>1</span>
                   <h3>Armas tu menú en minutos</h3>
-                  <p>Creas tu cuenta y agregas tus productos, precios, tamaños y extras desde el celular. Sin esperar a nadie.</p>
+                  <p>Escribe el nombre y el precio de un platillo. Después puedes agregar fotos, tamaños y extras desde el celular.</p>
                 </Revelar>
               <Revelar como="li" className={s.paso} retraso={100}>
                   <div className={s.pasoVisual} aria-hidden="true">
@@ -232,7 +233,8 @@ export default async function Landing() {
         <div className={s.contenedor}>
           <span className={s.marca}>Pide<span>wat</span></span>
           <span>Hecho en Durango, México</span>
-          <Link href="/entrar">Entrar</Link>
+          <a href="/privacidad">Privacidad y cookies</a>
+          <a href="/entrar">Entrar</a>
         </div>
       </footer>
       <CtaMovil href={ESENCIAL}>Probar {DIAS_PRUEBA} días gratis</CtaMovil>

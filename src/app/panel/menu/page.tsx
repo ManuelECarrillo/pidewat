@@ -5,34 +5,20 @@ import FormularioConAviso from "@/components/FormularioConAviso";
 import Selector from "@/components/Selector";
 import ImagenInput from "@/components/ImagenInput";
 import OpcionesInput from "@/components/OpcionesInput";
-import { dinero } from "@/lib/formato";
+import { dinero, siteUrl } from "@/lib/formato";
 import { requiereDueno } from "@/lib/sesion";
 import type { Categoria, Producto } from "@/lib/tipos";
-import { alternarAgotado, borrarCategoria, borrarProducto, guardarCategoria, guardarProducto } from "../acciones";
-
-function ValoresProducto({ p }: { p: Producto }) {
-  return (
-    <>
-      <input type="hidden" name="category_id" value={p.category_id || ""} />
-      <input type="hidden" name="description" value={p.description || ""} />
-      <input type="hidden" name="image_url" value={p.image_url || ""} />
-      <input type="hidden" name="available_present" value="1" />
-      {p.available && <input type="hidden" name="available" value="on" />}
-      <input type="hidden" name="ingredientes" value={(p.ingredientes || []).join(", ")} />
-      <input type="hidden" name="opciones" value={JSON.stringify(p.opciones || [])} />
-    </>
-  );
-}
+import { guardarPrecio, alternarAgotado, borrarCategoria, borrarProducto, guardarCategoria, guardarProducto } from "../acciones";
 
 function FormProducto({ p, categorias, negocioId }: { p?: Producto; categorias: Categoria[]; negocioId: string }) {
   return (
     <form action={guardarProducto}>
       {p && <input type="hidden" name="id" value={p.id} />}
       <label className="f">Nombre
-        <input className="i" name="name" required defaultValue={p?.name} placeholder="Ej. Gordita de chicharrón" />
+        <input className="i" name="name" required pattern=".*\S.*" maxLength={120} defaultValue={p?.name} placeholder="Ej. Gordita de chicharrón" />
       </label>
       <label className="f">Precio
-          <input className="i" name="price" inputMode="decimal" required defaultValue={p ? String(p.price) : ""} placeholder="0" />
+          <input className="i" name="price" inputMode="decimal" required pattern="[0-9]{1,6}([.,][0-9]{1,2})?" title="Precio en pesos, por ejemplo 28 o 28.50" defaultValue={p ? String(p.price) : ""} placeholder="0" />
       </label>
       <details className="producto-avanzado">
         <summary>Agregar detalles opcionales</summary>
@@ -64,6 +50,7 @@ export default async function PanelMenu({ searchParams }: { searchParams: Promis
     sb.from("categories").select("*").eq("business_id", negocio.id).order("position").order("name"),
     sb.from("products").select("*").eq("business_id", negocio.id).order("position").order("name"),
   ]);
+  if (!c || !p) return <div className="alerta" role="alert">No pudimos cargar el menú. <a href="/panel/menu">Volver a intentar</a></div>;
   const categorias = (c || []) as Categoria[];
   const productos = (p || []) as Producto[];
   const palabra = negocio.mode === "menu" ? "platillo" : "producto";
@@ -74,7 +61,7 @@ export default async function PanelMenu({ searchParams }: { searchParams: Promis
       <h1 style={{ fontSize: "1.5rem", marginBottom: 0 }}>Mi menú</h1>
       {bienvenida && (
         <div className="alerta alerta-ok" role="status">
-          <strong>¡Tu cuenta está lista!</strong> Tienes 14 días gratis, sin tarjeta. Tu menú ya tiene link: <a href={`/${negocio.slug}`}>pidewat.vercel.app/{negocio.slug}</a>. Agrega tu primer {palabra} aquí abajo; en cuanto guardes uno, ya se puede pedir.
+          <strong>¡Tu cuenta está lista!</strong> Tienes 14 días gratis, sin tarjeta. Tu menú ya tiene link: <a href={`/${negocio.slug}`}>{new URL(siteUrl()).host}/{negocio.slug}</a>. Agrega tu primer {palabra} aquí abajo; en cuanto guardes uno, ya se puede pedir.
         </div>
       )}
       <p className="muted" style={{ margin: 0 }}>Empieza con nombre y precio. Categorías, fotos, tamaños y extras se agregan solo cuando los necesitas.</p>
@@ -114,11 +101,10 @@ export default async function PanelMenu({ searchParams }: { searchParams: Promis
                   <span className={`pill ${x.available ? "pill-ok" : "pill-warn"}`}>{x.available ? "Disponible" : "Agotado"}</span>
                 </div>
                 <div className="producto-rapido-acciones">
-                  <FormularioConAviso accion={guardarProducto} className="precio-rapido" exito="Precio guardado.">
-                    <ValoresProducto p={x} />
+                  <FormularioConAviso accion={guardarPrecio} className="precio-rapido" exito="Precio guardado.">
                     <input type="hidden" name="id" value={x.id} />
                     <label className="small muted" htmlFor={`precio-${x.id}`}>Precio</label>
-                    <input id={`precio-${x.id}`} className="i" name="price" inputMode="decimal" defaultValue={String(x.price)} aria-label={`Precio de ${x.name}`} />
+                    <input id={`precio-${x.id}`} className="i" name="price" inputMode="decimal" required pattern="[0-9]{1,6}([.,][0-9]{1,2})?" title="Precio en pesos, por ejemplo 28 o 28.50" defaultValue={String(x.price)} aria-label={`Precio de ${x.name}`} />
                     <BotonEnviar className="btn">Guardar precio</BotonEnviar>
                   </FormularioConAviso>
                   <form action={alternarAgotado}>

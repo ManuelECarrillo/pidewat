@@ -28,7 +28,7 @@ export default function NavPanel() {
       style={{ "--nav-items": secciones.length } as CSSProperties}
     >
       {secciones.map((s) => {
-        const activa = s.href === "/panel" ? ruta === "/panel" : ruta.startsWith(s.href);
+        const activa = s.href === "/panel" ? (ruta === "/panel" || ruta === "/panel/estadisticas") : ruta.startsWith(s.href) || (s === PEDIDOS && ruta.startsWith("/panel/cocina"));
         return (
           <Link key={s.href} href={s.href} className={activa ? "on" : ""} aria-current={activa ? "page" : undefined}>
             {s.icono}

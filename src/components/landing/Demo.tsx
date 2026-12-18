@@ -6,23 +6,24 @@ import { mensajePedido, totalPedido, type LineaPedido } from "@/lib/whatsapp";
 import { dinero } from "@/lib/formato";
 import { medir } from "@/lib/medicion";
 import { textoWhatsapp } from "./formatoWa";
+import IlustracionPlato from "@/components/IlustracionPlato";
 import s from "./Landing.module.css";
 
 // Demo 100 % en el navegador con un negocio ficticio. No usa red, ni Supabase, ni abre WhatsApp:
 // al final muestra en pantalla el mismo mensaje que arma Pidewat para un negocio real (mensajePedido).
 
-type ProductoDemo = { id: string; cat: string; nombre: string; desc: string; precio: number; tono: string; quitar: string[]; grupos: GrupoOpciones[] };
+type ProductoDemo = { id: string; cat: string; nombre: string; desc: string; precio: number; quitar: string[]; grupos: GrupoOpciones[] };
 
 const TAMANO_HAMBURGUESA = { nombre: "Tamaño", tipo: "una", obligatorio: true, opciones: [{ nombre: "Sencilla", precio: 0 }, { nombre: "Doble", precio: 35 }] };
 const EXTRAS_HAMBURGUESA = { nombre: "Extras", tipo: "varias", max: 3, opciones: [{ nombre: "Queso", precio: 10 }, { nombre: "Tocino", precio: 15 }, { nombre: "Jalapeños", precio: 5 }] };
 
 // limpiarOpciones valida todo igual que con un negocio real
 const PRODUCTOS: ProductoDemo[] = [
-  { id: "clasica", cat: "Hamburguesas", nombre: "Hamburguesa clásica", desc: "Carne a la plancha, lechuga, jitomate y cebolla.", precio: 95, tono: "#e4572e", quitar: ["Cebolla", "Jitomate", "Mostaza"], grupos: limpiarOpciones([TAMANO_HAMBURGUESA, EXTRAS_HAMBURGUESA]) },
-  { id: "bbq", cat: "Hamburguesas", nombre: "Hamburguesa BBQ", desc: "Salsa BBQ y aros de cebolla.", precio: 115, tono: "#b45309", quitar: ["Aros de cebolla"], grupos: limpiarOpciones([TAMANO_HAMBURGUESA, EXTRAS_HAMBURGUESA]) },
-  { id: "hotdog", cat: "Hot dogs", nombre: "Hot dog jumbo", desc: "Salchicha jumbo con todo.", precio: 45, tono: "#c2410c", quitar: ["Mayonesa", "Cátsup", "Mostaza"], grupos: limpiarOpciones([{ nombre: "Extras", tipo: "varias", max: 2, opciones: [{ nombre: "Tocino", precio: 12 }, { nombre: "Queso", precio: 8 }] }]) },
-  { id: "papas", cat: "Papas", nombre: "Papas a la francesa", desc: "Recién hechas.", precio: 40, tono: "#ca8a04", quitar: [], grupos: limpiarOpciones([{ nombre: "Tamaño", tipo: "una", opciones: [{ nombre: "Chicas", precio: 0 }, { nombre: "Grandes", precio: 20 }] }]) },
-  { id: "refresco", cat: "Bebidas", nombre: "Refresco 600 ml", desc: "Bien frío.", precio: 25, tono: "#0f766e", quitar: [], grupos: limpiarOpciones([{ nombre: "Sabor", tipo: "una", opciones: [{ nombre: "Cola", precio: 0 }, { nombre: "Naranja", precio: 0 }, { nombre: "Manzana", precio: 0 }] }]) },
+  { id: "clasica", cat: "Hamburguesas", nombre: "Hamburguesa clásica", desc: "Carne a la plancha, lechuga, jitomate y cebolla.", precio: 95, quitar: ["Cebolla", "Jitomate", "Mostaza"], grupos: limpiarOpciones([TAMANO_HAMBURGUESA, EXTRAS_HAMBURGUESA]) },
+  { id: "bbq", cat: "Hamburguesas", nombre: "Hamburguesa BBQ", desc: "Salsa BBQ y aros de cebolla.", precio: 115, quitar: ["Aros de cebolla"], grupos: limpiarOpciones([TAMANO_HAMBURGUESA, EXTRAS_HAMBURGUESA]) },
+  { id: "hotdog", cat: "Hot dogs", nombre: "Hot dog jumbo", desc: "Salchicha jumbo con todo.", precio: 45, quitar: ["Mayonesa", "Cátsup", "Mostaza"], grupos: limpiarOpciones([{ nombre: "Extras", tipo: "varias", max: 2, opciones: [{ nombre: "Tocino", precio: 12 }, { nombre: "Queso", precio: 8 }] }]) },
+  { id: "papas", cat: "Papas", nombre: "Papas a la francesa", desc: "Recién hechas.", precio: 40, quitar: [], grupos: limpiarOpciones([{ nombre: "Tamaño", tipo: "una", opciones: [{ nombre: "Chicas", precio: 0 }, { nombre: "Grandes", precio: 20 }] }]) },
+  { id: "refresco", cat: "Bebidas", nombre: "Refresco 600 ml", desc: "Bien frío.", precio: 25, quitar: [], grupos: limpiarOpciones([{ nombre: "Sabor", tipo: "una", opciones: [{ nombre: "Cola", precio: 0 }, { nombre: "Naranja", precio: 0 }, { nombre: "Manzana", precio: 0 }] }]) },
 ];
 const CATEGORIAS = ["Todo", ...Array.from(new Set(PRODUCTOS.map((p) => p.cat)))];
 
@@ -60,7 +61,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
 
   const mensaje = mensajePedido({
     negocio: "Burger Norte", modo: "menu", lineas, tipo, mesa: tipo === "mesa" ? "4" : undefined,
-    nombreCliente: nombre.trim() || undefined, link: "pidewat.vercel.app/demo",
+    nombreCliente: nombre.trim() || undefined, link: "pidewat.com/demo",
   });
 
   const ir = (v: Vista, paso: number) => { setVista(v); onPaso?.(paso); };
@@ -131,8 +132,8 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
             {visibles.map((p) => (
               <li key={p.id}>
                 <button type="button" className={s.dPlato} onClick={() => abrir(p)}>
-                  <span className={s.appFoto} style={{ background: `radial-gradient(circle at 35% 35%, #fde68a, ${p.tono})` }} aria-hidden="true" />
-                  <span className={s.appPlatoTexto}>
+                  <span className={s.appFoto}><IlustracionPlato nombre={p.nombre} /></span>
+                        <span className={s.appPlatoTexto}>
                     <strong>{p.nombre}</strong>
                     <small>{p.desc}</small>
                     <b>{dinero(p.precio)}</b>
@@ -154,7 +155,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
       {vista === "ficha" && ficha && (
         <div className={s.dPantalla}>
           <button type="button" className={s.dVolver} onClick={() => { setFicha(null); ir("menu", 1); }}>← Menú</button>
-          <div className={s.dFichaFoto} style={{ background: `radial-gradient(circle at 35% 35%, #fde68a, ${ficha.p.tono})` }} aria-hidden="true" />
+          <div className={s.dFichaFoto}><IlustracionPlato nombre={ficha.p.nombre} /></div>
           <h4 className={s.dFichaNombre}>{ficha.p.nombre}</h4>
           <p className={s.dFichaDesc}>{ficha.p.desc}</p>
 

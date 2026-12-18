@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { mensajePedido } from "@/lib/whatsapp";
 import { dinero } from "@/lib/formato";
 import { textoWhatsapp } from "./formatoWa";
+import IlustracionPlato from "@/components/IlustracionPlato";
 import s from "./Landing.module.css";
 
 // Marco de celular para las composiciones. Por dentro va HTML real con el estilo de Pidewat
@@ -26,10 +27,10 @@ export function Captura({ src, alt, ancho, alto }: { src: string; alt: string; a
 
 // Así se ve el menú que abre el cliente (mismo estilo que el menú real de Pidewat)
 const PLATOS = [
-  { nombre: "Hamburguesa clásica", detalle: "Sencilla o doble · extras", precio: 95, tono: "#e4572e" },
-  { nombre: "Hamburguesa BBQ", detalle: "Salsa BBQ y aros de cebolla", precio: 115, tono: "#b45309" },
-  { nombre: "Hot dog jumbo", detalle: "Quita lo que no quieras", precio: 45, tono: "#c2410c" },
-  { nombre: "Papas a la francesa", detalle: "Chicas o grandes", precio: 40, tono: "#ca8a04" },
+  { nombre: "Hamburguesa clásica", detalle: "Sencilla o doble · extras", precio: 95 },
+  { nombre: "Hamburguesa BBQ", detalle: "Salsa BBQ y aros de cebolla", precio: 115 },
+  { nombre: "Hot dog jumbo", detalle: "Quita lo que no quieras", precio: 45 },
+  { nombre: "Papas a la francesa", detalle: "Chicas o grandes", precio: 40 },
 ];
 
 export function MenuMini({ conCarrito = true }: { conCarrito?: boolean }) {
@@ -48,8 +49,8 @@ export function MenuMini({ conCarrito = true }: { conCarrito?: boolean }) {
       <ul className={s.appLista}>
         {PLATOS.map((p) => (
           <li key={p.nombre} className={s.appPlato}>
-            <span className={s.appFoto} style={{ background: `radial-gradient(circle at 35% 35%, #fde68a, ${p.tono})` }} aria-hidden="true" />
-            <span className={s.appPlatoTexto}>
+            <span className={s.appFoto}><IlustracionPlato nombre={p.nombre} /></span>
+                        <span className={s.appPlatoTexto}>
               <strong>{p.nombre}</strong>
               <small>{p.detalle}</small>
               <b>{dinero(p.precio)}</b>
@@ -85,7 +86,7 @@ export const PEDIDO_EJEMPLO = mensajePedido({
   lineas: LINEAS_EJEMPLO,
   tipo: "recoger",
   nombreCliente: "Mariana",
-  link: "pidewat.vercel.app/demo",
+  link: "pidewat.com/demo",
 });
 
 export function BurbujaWhatsapp({ texto = PEDIDO_EJEMPLO, hora = "1:24 p. m.", className = "" }: { texto?: string; hora?: string; className?: string }) {

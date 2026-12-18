@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { guardarUtm, leerUtm, medir } from "@/lib/medicion";
 import Link from "next/link";
 import Antirrobot from "@/components/Antirrobot";
@@ -14,10 +14,9 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
   const [r, enviar, pendiente] = useActionState(alta ? crearPrueba : enviarSolicitud, null);
   const [ver, setVer] = useState(false);
   const [giro, setGiro] = useState("");
-  const [local, setLocal] = useState<"" | "sin-mesas" | "con-mesas">("");
-  const [utm, setUtm] = useState("{}");
+  const [local, setLocal] = useState<"sin-mesas" | "con-mesas">("sin-mesas");
   const camposRef = useRef<Record<string, HTMLInputElement | null>>({});
-  useEffect(() => { guardarUtm(); setUtm(JSON.stringify(leerUtm())); medir("registro_inicio", { unaVez: true, detalle: plan }); }, [plan]);
+  useEffect(() => { guardarUtm(); medir("registro_inicio", { unaVez: true, detalle: plan }); }, [plan]);
   useEffect(() => {
     if (r && !r.ok && r.campo) camposRef.current[r.campo]?.focus();
   }, [r]);
@@ -49,31 +48,36 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
 
   const err = (c: string) => (r && !r.ok && r.campo === c ? r.error : null);
   return (
-    <form action={enviar} className="card" style={{ marginTop: 18 }} noValidate>
+    <form action={enviar} className="card registro" noValidate onSubmit={e => {
+      // El restablecimiento automático de React borraba todos los campos al corregir un error.
+      e.preventDefault();
+      if (pendiente) return;
+      const datos = new FormData(e.currentTarget);
+      datos.set("utm", JSON.stringify(leerUtm()));
+      startTransition(() => enviar(datos));
+    }}>
       <input type="hidden" name="plan" value={plan} />
-      <input type="hidden" name="utm" value={utm} />
       <input type="hidden" name="giro" value={giro} />
       <input type="hidden" name="local" value={local} />
-      <Antirrobot />
       <label className="f">Nombre de tu negocio
         <input ref={(input) => { camposRef.current.negocio = input; }} className="i" name="negocio" required maxLength={80} autoComplete="organization" placeholder="Ej. Tacos El Güero" aria-invalid={Boolean(err("negocio"))} aria-describedby={err("negocio") ? "error-negocio" : undefined} />
         {err("negocio") && <span className="error-campo" id="error-negocio" role="alert">{err("negocio")}</span>}
       </label>
       <label className="f">Tu nombre
-        <input ref={(input) => { camposRef.current.nombre = input; }} className="i" name="nombre" required maxLength={60} autoComplete="name" aria-invalid={Boolean(err("nombre"))} aria-describedby={err("nombre") ? "error-nombre" : undefined} />
+        <input ref={(input) => { camposRef.current.nombre = input; }} className="i" name="nombre" required maxLength={60} autoComplete="name" placeholder="Ej. Ana López" aria-invalid={Boolean(err("nombre"))} aria-describedby={err("nombre") ? "error-nombre" : undefined} />
         {err("nombre") && <span className="error-campo" id="error-nombre" role="alert">{err("nombre")}</span>}
       </label>
-      <label className="f">Tu WhatsApp <span className="h">10 dígitos. {alta ? "Aquí te llegan los pedidos de tus clientes." : "Por aquí te escribimos."}</span>
+      <label className="f">WhatsApp {alta ? "para pedidos" : "de contacto"} <span className="h">10 dígitos</span>
         <input ref={(input) => { camposRef.current.whatsapp = input; }} className="i" name="whatsapp" required inputMode="tel" autoComplete="tel-national" placeholder="618 123 4567" aria-invalid={Boolean(err("whatsapp"))} aria-describedby={err("whatsapp") ? "error-whatsapp" : undefined} />
         {err("whatsapp") && <span className="error-campo" id="error-whatsapp" role="alert">{err("whatsapp")}</span>}
       </label>
       {alta && (
         <>
-          <label className="f">Tu correo <span className="h">Con este entras a tu panel.</span>
-            <input ref={(input) => { camposRef.current.correo = input; }} className="i" name="correo" type="email" required maxLength={120} autoComplete="email" inputMode="email" aria-invalid={Boolean(err("correo"))} aria-describedby={err("correo") ? "error-correo" : undefined} />
+          <label className="f">Correo para entrar
+            <input ref={(input) => { camposRef.current.correo = input; }} className="i" name="correo" type="email" placeholder="tu@correo.com" required maxLength={120} autoComplete="email" inputMode="email" aria-invalid={Boolean(err("correo"))} aria-describedby={err("correo") ? "error-correo" : undefined} />
             {err("correo") && <span className="error-campo" id="error-correo" role="alert">{err("correo")}</span>}
           </label>
-          <label className="f">Crea tu contraseña <span className="h">Mínimo 8 caracteres.</span>
+          <label className="f">Contraseña <span className="h">Mínimo 8 caracteres</span>
             <span className="row" style={{ gap: 8 }}>
               <input ref={(input) => { camposRef.current.clave = input; }} className="i grow" name="clave" type={ver ? "text" : "password"} required minLength={8} maxLength={72} autoComplete="new-password" aria-invalid={Boolean(err("clave"))} aria-describedby={err("clave") ? "error-clave" : undefined} style={{ minWidth: 0 }} />
               <button type="button" className="btn btn-sm" onClick={() => setVer(!ver)} aria-pressed={ver}>{ver ? "Ocultar" : "Ver"}</button>
@@ -82,15 +86,18 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
           </label>
         </>
       )}
-      <div className="f">¿Cómo atiendes? <span className="h">Lo puedes cambiar después en «Mi negocio»</span>
+      <details className="personalizar">
+        <summary>{local === "sin-mesas" ? "Solo para recoger" : "Para recoger y en mesa"} · Cambiar</summary>
+      <div className="f">¿Cómo recibes pedidos?</div>
+      <div className="f">
         <div className="chips chips-atencion" role="group" aria-label="Cómo atiendes">
-          <button type="button" className={`chip-atencion ${local === "sin-mesas" ? "on" : ""}`} aria-pressed={local === "sin-mesas"} onClick={() => setLocal(local === "sin-mesas" ? "" : "sin-mesas")}>
+          <button type="button" className={`chip-atencion ${local === "sin-mesas" ? "on" : ""}`} aria-pressed={local === "sin-mesas"} onClick={() => setLocal("sin-mesas")}>
             <svg className="chip-atencion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16M6.5 20v-8h11v8M4 12h16M8 8h8l1.5 4h-11L8 8Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <span className="chip-atencion-texto"><strong>Puesto o local</strong><span>Sin mesas</span></span>
+            <span className="chip-atencion-texto"><strong>Recoger</strong><span>Sin mesas</span></span>
           </button>
-          <button type="button" className={`chip-atencion ${local === "con-mesas" ? "on" : ""}`} aria-pressed={local === "con-mesas"} onClick={() => setLocal(local === "con-mesas" ? "" : "con-mesas")}>
+          <button type="button" className={`chip-atencion ${local === "con-mesas" ? "on" : ""}`} aria-pressed={local === "con-mesas"} onClick={() => setLocal("con-mesas")}>
             <svg className="chip-atencion-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11h16M6 11v9M18 11v9M8 7h8v4H8zM3 20h18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <span className="chip-atencion-texto"><strong>Restaurante</strong><span>Con mesas</span></span>
+            <span className="chip-atencion-texto"><strong>Recoger</strong><span>Y en mesa</span></span>
           </button>
         </div>
       </div>
@@ -101,6 +108,8 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
           ))}
         </div>
       </div>
+      </details>
+      <Antirrobot reiniciar={r} />
       {!alta && (
         <label className="f">Ciudad <span className="h">Opcional</span>
           <input className="i" name="ciudad" maxLength={60} autoComplete="address-level2" />
@@ -108,7 +117,7 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
       )}
       <label className="check" style={{ alignItems: "flex-start" }}>
         <input ref={(input) => { camposRef.current.privacidad = input; }} type="checkbox" name="privacidad" aria-describedby={err("privacidad") ? "error-privacidad" : undefined} />
-        <span className="small">{alta ? "Acepto el aviso de privacidad de Pidewat." : "Acepto que Pidewat use estos datos solo para contactarme por WhatsApp sobre mi demostración."} <a href="/privacidad">Aviso de privacidad</a></span>
+        <span className="small">{alta ? "Acepto el" : "Acepto que Pidewat use estos datos solo para contactarme por WhatsApp sobre mi demostración."} <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>.</span>
       </label>
       {err("privacidad") && <p className="error-campo" id="error-privacidad" role="alert">{err("privacidad")}</p>}
       {r && !r.ok && !r.campo && <div className="alerta alerta-bad" role="alert" style={{ marginBottom: 12 }}>{r.error}</div>}

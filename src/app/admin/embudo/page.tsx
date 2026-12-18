@@ -24,52 +24,59 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<{
   const { campana } = await searchParams;
   const sb = supabaseAdmin();
   const desde = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  let qe = sb.from("eventos_landing").select("evento, utm_campaign").gte("creado", desde).limit(100000);
-  if (campana) qe = qe.eq("utm_campaign", campana);
-  const [{ data: eventos }, { data: sols }] = await Promise.all([
-    qe,
-    sb.from("solicitudes").select("*").gte("creado", desde).order("creado", { ascending: false }).limit(500),
+  const hasta = new Date().toISOString();
+  const porEtapa = ETAPAS.map(async ([evento]) => {
+    let q = sb.from("eventos_landing").select("id", { count: "exact", head: true })
+      .eq("evento", evento).gte("creado", desde).lt("creado", hasta);
+    if (campana) q = q.eq("utm_campaign", campana);
+    return (await q).count;
+  });
+  let solicitudesQuery = sb.from("solicitudes").select("*", { count: "exact" })
+    .gte("creado", desde).lt("creado", hasta).order("creado", { ascending: false }).limit(500);
+  if (campana) solicitudesQuery = solicitudesQuery.eq("utm->>utm_campaign", campana);
+  const [totales, anuncios, altas] = await Promise.all([
+    Promise.all(porEtapa),
+    sb.from("eventos_landing").select("utm_campaign", { count: "exact" })
+      .not("utm_campaign", "is", null).gte("creado", desde).lt("creado", hasta)
+      .order("creado", { ascending: false }).limit(1000),
+    solicitudesQuery,
   ]);
-  const solicitudes = ((sols || []) as Solicitud[]).filter((s) => !campana || s.utm?.utm_campaign === campana);
-  const cuenta = (e: string) => (eventos || []).filter((x) => x.evento === e).length;
-  const pruebas = solicitudes.filter((s) => s.estado === "prueba" && s.business_id);
-  const ligados = pruebas.map((s) => s.business_id) as string[];
-  const vacio = Promise.resolve({ data: [] as never[] });
-  const [{ data: negocios }, { data: productos }, { data: wa }, { data: mesa }, { data: pagos }] = await Promise.all([
-    ligados.length ? sb.from("businesses").select("id, owner_id, trial_ends_at, paid_until").in("id", ligados) : vacio,
-    ligados.length ? sb.from("products").select("business_id").in("business_id", ligados) : vacio,
-    ligados.length ? sb.from("order_events").select("business_id").in("business_id", ligados) : vacio,
-    ligados.length ? sb.from("orders").select("business_id").in("business_id", ligados).neq("estado", "cancelado") : vacio,
-    ligados.length ? sb.from("payments").select("business_id").in("business_id", ligados) : vacio,
-  ]);
-  const ns = (negocios || []) as { id: string; owner_id: string; trial_ends_at: string; paid_until: string | null }[];
-  // Correo confirmado: se lee de Auth (solo dueños de estas pruebas)
-  const confirmados = new Set<string>();
-  await Promise.all(ns.map(async (n) => {
-    const { data } = await sb.auth.admin.getUserById(n.owner_id);
-    if (data?.user?.email_confirmed_at) confirmados.add(n.id);
-  }));
+  const solicitudes = (altas.data || []) as Solicitud[];
+  const ligados = [...new Set(solicitudes.filter(s => s.business_id && s.plan === "esencial").map(s => s.business_id!))];
+  let parcial = !altas.data || altas.count !== solicitudes.length || totales.some(n => n === null);
+  const productos: { business_id:string }[] = [], wa: typeof productos = [], mesa: typeof productos = [], pagos: typeof productos = [];
+  // Evita URLs de miles de caracteres y detecta el límite de filas de PostgREST.
+  for (let i = 0; i < ligados.length; i += 80) {
+    const ids = ligados.slice(i, i + 80);
+    const canal = (tabla: string) => sb.from(tabla).select("business_id", { count: "exact" }).in("business_id", ids);
+    const [neg, prod, intentos, ordenes, abonos] = await Promise.all([
+      sb.from("businesses").select("id").in("id", ids),
+      canal("products"), canal("order_events"), canal("orders").neq("estado", "cancelado"),
+      canal("payments").gt("amount", 0),
+    ]);
+    if (neg.data?.length !== ids.length || [prod, intentos, ordenes, abonos].some(r => !r.data || r.count !== r.data.length)) parcial = true;
+    productos.push(...(prod.data || []));
+    wa.push(...(intentos.data || []));
+    mesa.push(...(ordenes.data || []));
+    pagos.push(...(abonos.data || []));
+  }
   const contar = (xs: { business_id: string }[] | null) => { const m = new Map<string, number>(); for (const x of xs || []) m.set(x.business_id, (m.get(x.business_id) || 0) + 1); return m; };
-  const porProductos = contar(productos as { business_id: string }[]);
-  const porPedidos = contar([...((wa || []) as { business_id: string }[]), ...((mesa || []) as { business_id: string }[])]);
-  const ahora = Date.now();
-  const activos = ns.filter((n) => new Date(n.trial_ends_at).getTime() > ahora).length;
-  const configurados = ligados.filter((id) => (porProductos.get(id) || 0) >= 3).length;
-  const usoReal = ligados.filter((id) => (porPedidos.get(id) || 0) >= 1).length;
-  const pagaron = new Set(((pagos || []) as { business_id: string }[]).map((p) => p.business_id)).size;
-  const campanas = [...new Set((eventos || []).map((e) => e.utm_campaign).filter(Boolean))] as string[];
+  const porProductos = contar(productos);
+  const configurados = ligados.filter(id => (porProductos.get(id) || 0) >= 3).length;
+  const campanas = [...new Set([...(anuncios.data || []).map(e => e.utm_campaign),
+    ...solicitudes.map(s => s.utm?.utm_campaign), campana].filter(Boolean))] as string[];
 
   const filas: [string, number][] = [
-    ...ETAPAS.map(([k, t]) => [t, cuenta(k)] as [string, number]),
-    ["Se registraron (cuenta + negocio creados)", pruebas.length],
-    ["Confirmaron su correo", confirmados.size],
-    ["Prueba vigente hoy", activos],
+    ...ETAPAS.map(([, t], i) => [t, totales[i] ?? 0] as [string, number]),
+    ["Negocios creados con prueba Esencial", ligados.length],
+    ["Con al menos un platillo", porProductos.size],
     ["Menú configurado (3+ platillos)", configurados],
-    ["Uso real (recibieron al menos 1 pedido)", usoReal],
-    ["Pagaron una mensualidad", pagaron],
+    ["Con intento por WhatsApp", contar(wa).size],
+    ["Con pedido numerado sin cancelar", contar(mesa).size],
+    ["Con pago registrado", contar(pagos).size],
     ["Solicitudes de demostración (Restaurante)", solicitudes.filter((s) => s.plan === "restaurante").length],
   ];
-  const base = filas[0][1] || 1;
+  const base = filas[0][1];
 
   return (
     <div className="stack" style={{ maxWidth: 900 }}>
@@ -84,16 +91,18 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<{
           {campanas.map((c) => <Link key={c} href={`/admin/embudo?campana=${encodeURIComponent(c)}`} className={`btn btn-sm ${campana === c ? "btn-p" : ""}`}>{c}</Link>)}
         </div>
       )}
+      {(anuncios.count !== anuncios.data?.length) && <p className="small muted">El selector muestra campañas recientes. Los totales se calculan por separado.</p>}
+      {parcial ? <p role="alert" className="alerta">Faltan datos o se alcanzó el límite de filas. Filtra por campaña o vuelve a cargar antes de tomar decisiones.</p> :
       <div className="card scroll-x">
         <table className="t">
           <thead><tr><th>Paso</th><th>Total</th><th>% de visitas</th></tr></thead>
-          <tbody>{filas.map(([t, n]) => <tr key={t}><td>{t}</td><td>{n}</td><td>{((n / base) * 100).toFixed(1)} %</td></tr>)}</tbody>
+          <tbody>{filas.map(([t, n]) => <tr key={t}><td>{t}</td><td>{n}</td><td>{base ? ((n / base) * 100).toFixed(1) + " %" : "—"}</td></tr>)}</tbody>
         </table>
-        <p className="small muted" style={{ margin: "8px 0 0" }}>Visitas y clics se cuentan sin cookies. Registrarse es gratis: no es una venta. «Uso real» cuenta pedidos enviados a WhatsApp o de mesa, no dinero cobrado.</p>
-      </div>
+        <p className="small muted" style={{ margin: "8px 0 0" }}>Las visitas y clics son eventos, no personas únicas. Los demás renglones muestran actividad de negocios registrados en el periodo. Un intento de WhatsApp no confirma un pedido. Los pagos incluyen ciclos mensuales y anuales.</p>
+      </div>}
       <div className="card scroll-x">
         <h3>Solicitudes</h3>
-        {!solicitudes.length && <p className="muted small">Todavía no hay solicitudes.</p>}
+        {altas.data && !solicitudes.length && <p className="muted small">Todavía no hay solicitudes.</p>}
         {solicitudes.map((s) => (
           <div key={s.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
             <div className="row between wrap-flex">
