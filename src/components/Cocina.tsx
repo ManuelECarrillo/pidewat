@@ -150,25 +150,33 @@ export default function Cocina({ registrado }: { registrado?: number }) {
           const actualizandoOrden = actualizando.has(o.id);
           return (
             <article key={o.id} className={`card orden ${o.estado}`}>
-              <div className="row between">
-                <h3>#{o.numero} · {destino(o)}</h3>
-                <span className="pill">{ETIQUETA[o.estado]}</span>
-              </div>
-              <div className="small muted" style={{ marginBottom: 6 }}>{o.origen === "mostrador" ? `${o.nombre && o.nombre !== "Mostrador" ? `${o.nombre} · ` : ""}Lo anotaste tú` : o.nombre} · hace {minutos(o.created_at)} min</div>
-              {o.items.map((l, i) => (
-                <div key={i} className="lin">
-                  <b>{l.cantidad} × {l.nombre}</b>
-                  {l.nota && <div className="small">{l.nota}</div>}
+              <header className="orden-cabeza">
+                <div className="orden-num"><span>Pedido</span><strong>#{o.numero}</strong></div>
+                <div className="orden-meta">
+                  <b>{destino(o)}</b>
+                  <span>Hace {minutos(o.created_at)} min · {o.origen === "mostrador" ? `${o.nombre && o.nombre !== "Mostrador" ? `${o.nombre} · ` : ""}lo anotaste tú` : o.nombre}</span>
                 </div>
-              ))}
-              {o.notas && <div className="small" style={{ marginTop: 6 }}>📝 {o.notas}</div>}
-              <div className="small muted" style={{ marginTop: 6 }}>Total {dinero(Number(o.total))}</div>
+                <span className="orden-estado"><i aria-hidden="true" />{ETIQUETA[o.estado]}</span>
+              </header>
+              <div className="orden-lineas">
+                {o.items.map((l, i) => (
+                  <div key={i} className="lin">
+                    <span className="lin-cant">{l.cantidad}×</span>
+                    <div className="lin-txt">
+                      <b>{l.nombre}</b>
+                      {l.nota && <div className={`small ${/\bsin\b/i.test(l.nota) ? "lin-sin" : ""}`}>{l.nota}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {o.notas && <div className="orden-nota small">📝 {o.notas}</div>}
+              <div className="orden-total"><span>Total</span><b>{dinero(Number(o.total))}</b></div>
               {fallos[o.id] && (
                 <div className="alerta alerta-bad small" role="status" style={{ marginTop: 10 }}>
                   {fallos[o.id].mensaje} <button className="btn" disabled={actualizandoOrden} onClick={() => mover(o.id, fallos[o.id].estado)}>Reintentar</button>
                 </div>
               )}
-              <div className="row" style={{ marginTop: 10 }}>
+              <div className="row orden-acciones">
                 {sig && <button className="btn btn-p grow" disabled={actualizandoOrden} onClick={() => mover(o.id, sig.estado)}>{actualizandoOrden ? "Guardando…" : sig.texto}</button>}
                 {(o.estado === "nuevo" || o.estado === "preparando") && (
                   seguro === o.id

@@ -66,7 +66,7 @@ export default async function Landing() {
           </nav>
           <div className={s.barraAcciones}>
             <a href="/entrar" className={s.entrar}>Entrar</a>
-            <BotonProbar href={ESENCIAL} origen="barra" className={`${s.botonChico} ${s.barraProbar}`}>Probar gratis</BotonProbar>
+            <BotonProbar href={ESENCIAL} origen="barra" className={`${s.botonChico} ${s.barraProbar}`}>Probar GRATIS</BotonProbar>
           </div>
         </div>
       </header>
@@ -82,7 +82,7 @@ export default async function Landing() {
                 Comparte tu menú con un enlace o QR. Tu cliente elige platillos y extras. Tú recibes un solo mensaje con todo el pedido y el total.
               </p>
               <div className={s.heroCtas}>
-                <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar {DIAS_PRUEBA} días gratis</BotonProbar>
+                <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar GRATIS</BotonProbar>
                 <BotonVerDemo className={s.botonSecundario}>Probar un pedido ↓</BotonVerDemo>
               </div>
               {FOTO && (
@@ -198,20 +198,20 @@ export default async function Landing() {
           <div className={s.contenedor}>
             <Revelar>
               <p className={s.numero}>03 · Precios</p>
-              <h2 id="t-precios" className={s.titulo}>Un precio claro al mes. Sin comisiones.</h2>
+              <h2 id="t-precios" className={s.titulo}>Empieza GRATIS. Sin comisiones.</h2>
             </Revelar>
             <div className={`${s.planes} ${s.planesUno}`}>
               <Revelar className={`${s.plan} ${s.planDestacado}`}>
                 <div className={s.planCabeza}>
                   <h3>Pidewat Esencial</h3>
-                  <span className={s.planInsignia}>{DIAS_PRUEBA} días gratis</span>
+                  <span className={s.planInsignia}>Sin tarjeta</span>
                 </div>
                 <p className={s.planPara}>Para puestos y negocios pequeños.</p>
-                <p className={s.precio}><strong>{dinero(PLANES.base.mensual)}</strong> <span>MXN al mes</span></p>
+                <p className={s.precio}><strong>GRATIS</strong> <span className={s.precioLetraChica}>{DIAS_PRUEBA} días. Después, {dinero(PLANES.base.mensual)} MXN al mes si decides seguir.</span></p>
                 <ul className={s.planLista}>
                   {INCLUYE_ESENCIAL.map((x) => <li key={x}>{x}</li>)}
                 </ul>
-                <BotonProbar href={ESENCIAL} origen="planes" className={`${s.botonPrincipal} ${s.botonAncho}`}>Probar {DIAS_PRUEBA} días gratis</BotonProbar>
+                <BotonProbar href={ESENCIAL} origen="planes" className={`${s.botonPrincipal} ${s.botonAncho}`}>Probar GRATIS</BotonProbar>
               </Revelar>
             </div>
             <p className={s.condiciones}>
@@ -241,7 +241,7 @@ export default async function Landing() {
         <section id="cta-final" className={s.final} aria-labelledby="t-final">
           <div className={`${s.contenedor} ${s.finalInterior}`}>
             <h2 id="t-final" className={s.finalTitulo}>Tu menú puede empezar a trabajar por ti</h2>
-            <BotonProbar href={ESENCIAL} origen="final" className={s.botonBlanco}>Empezar prueba gratis</BotonProbar>
+            <BotonProbar href={ESENCIAL} origen="final" className={s.botonBlanco}>Probar GRATIS</BotonProbar>
             <p className={s.finalCondiciones}>{DIAS_PRUEBA} días gratis · Sin tarjeta · Sin comisión por pedido · Cancelas cuando quieras</p>
           </div>
         </section>
@@ -255,7 +255,7 @@ export default async function Landing() {
           <a href="/entrar">Entrar</a>
         </div>
       </footer>
-      <CtaMovil href={ESENCIAL}>Probar {DIAS_PRUEBA} días gratis</CtaMovil>
+      <CtaMovil href={ESENCIAL}>Probar GRATIS</CtaMovil>
     </div>
   );
 }

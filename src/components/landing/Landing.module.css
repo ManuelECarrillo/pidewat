@@ -297,8 +297,10 @@
 .planInsignia { background: var(--verde-claro); color: var(--verde-osc); }
 .planProximamente { background: var(--tinta); color: #fff; }
 .planPara { color: var(--gris); }
-.precio strong { font-family: var(--display); font-size: 3rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.precio strong { font-family: var(--display); font-size: clamp(3.4rem, 9vw, 4.4rem); font-weight: 800; letter-spacing: -.02em; line-height: 1; color: var(--verde); }
 .precio span { color: var(--gris); font-size: 1rem; }
+/* Eduardo 2026-12-18: lo grande es GRATIS; los 14 días y la mensualidad van en letra chica, pero visibles */
+.precio .precioLetraChica { display: block; margin-top: 8px; font-size: .875rem; line-height: 1.35; }
 .planLista { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 9px; }
 .planLista li { display: flex; gap: 10px; align-items: baseline; }
 .planLista li::before { content: "✓"; color: var(--verde); font-weight: 800; flex: none; }
