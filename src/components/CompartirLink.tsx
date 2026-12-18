@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { tarjetaPng, guardar } from "@/lib/tarjetaQr";
 
-export default function CompartirLink({ url, nombre, color }: { url: string; nombre: string; color: string }) {
+export default function CompartirLink({ url, nombre, color, mesasActivas }: { url: string; nombre: string; color: string; mesasActivas: boolean }) {
   const [qr, setQr] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [mesas, setMesas] = useState(0);
@@ -16,7 +16,7 @@ export default function CompartirLink({ url, nombre, color }: { url: string; nom
   }, [url]);
 
   async function copiar() {
-    try { await navigator.clipboard.writeText(url); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch {}
+    try { await navigator.clipboard.writeText(url); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { setEstadoQr("No se pudo copiar. Mantén presionado el enlace para copiarlo."); }
   }
   async function descargarQr() {
     setBajando(true);
@@ -54,16 +54,18 @@ export default function CompartirLink({ url, nombre, color }: { url: string; nom
             <p className="small" style={{ margin: 0, fontWeight: 700 }}>Código QR</p>
             <button className="btn" onClick={descargarQr} disabled={bajando}>{bajando ? "Preparando…" : "Compartir o guardar QR"}</button>
             {estadoQr && <p className="small muted" role="status" style={{ margin: 0 }}>{estadoQr}</p>}
+            {mesasActivas && <>
             <a className="btn" href={`/panel/qr${mesas ? `?mesas=${mesas}` : ""}`}>Crear tarjetas para mesas</a>
             <label className="small muted">Una tarjeta por mesa (número en el QR):
               <input className="i" type="number" min={0} max={60} value={mesas || ""} placeholder="0 = una sola tarjeta"
                 onChange={(e) => setMesas(Math.min(60, Math.max(0, Number(e.target.value) || 0)))} />
             </label>
+            </>}
           </div>
         </div>
       )}
       <p className="small muted" style={{ marginTop: 10, marginBottom: 0, borderLeft: `3px solid ${color}`, paddingLeft: 8 }}>
-        Ponlo en tu bio de Instagram, en tu estado de WhatsApp y en cada mesa.
+        Ponlo en tu bio de Instagram, en tu estado de WhatsApp o en el mostrador.
       </p>
     </div>
   );

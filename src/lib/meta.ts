@@ -12,7 +12,7 @@ type ConversionMeta = {
   fbclidVistoMs?: number;
   correo?: string;
   whatsapp?: string;
-  puedeUsarDatosDeContacto: boolean;
+  consentimiento: boolean;
   utmContent?: string;
   url: string;
 };
@@ -23,15 +23,15 @@ const hash = (valor: string) => createHash("sha256").update(valor.trim().toLower
 export async function enviarConversionMeta(datos: ConversionMeta) {
   const pixel = process.env.NEXT_PUBLIC_META_PIXEL_ID;
   const token = process.env.META_CAPI_TOKEN;
-  if (!pixel || !token) return;
+  if (!datos.consentimiento || !pixel || !token) return;
 
   const userData: Record<string, string> = {};
   if (datos.ip) userData.client_ip_address = datos.ip;
   if (datos.agente) userData.client_user_agent = datos.agente;
   if (datos.fbclid) userData.fbc = `fb.1.${datos.fbclidVistoMs ?? Date.now()}.${datos.fbclid}`;
   // Correo y WhatsApp solo complementan la coincidencia cuando la persona aceptó esta medición.
-  if (datos.puedeUsarDatosDeContacto && datos.correo) userData.em = hash(datos.correo);
-  if (datos.puedeUsarDatosDeContacto && datos.whatsapp) userData.ph = hash(datos.whatsapp.replace(/\D/g, ""));
+  if (datos.consentimiento && datos.correo) userData.em = hash(datos.correo);
+  if (datos.consentimiento && datos.whatsapp) userData.ph = hash(datos.whatsapp.replace(/\D/g, ""));
 
   const cuerpo = {
     access_token: token,
@@ -52,14 +52,15 @@ export async function enviarConversionMeta(datos: ConversionMeta) {
   };
 
   try {
-    await fetch(`https://graph.facebook.com/v26.0/${encodeURIComponent(pixel)}/events`, {
+    const respuesta = await fetch(`https://graph.facebook.com/v26.0/${encodeURIComponent(pixel)}/events`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(cuerpo),
       signal: AbortSignal.timeout(2_000),
       cache: "no-store",
     });
+    if (!respuesta.ok) console.warn("Meta CAPI rechazó el evento", respuesta.status);
   } catch {
-    // El embudo propio ya se guardó; no exponemos ni reintentamos el fallo de un tercero.
+    console.warn("Meta CAPI sin respuesta");
   }
 }

@@ -5,7 +5,7 @@ import { origen } from "./ip";
 
 const API = "https://api.mercadopago.com";
 
-export const mpConfigurado = () => Boolean(process.env.MP_ACCESS_TOKEN);
+export const mpConfigurado = () => Boolean(process.env.MP_ACCESS_TOKEN && process.env.MP_WEBHOOK_SECRET);
 
 async function mp<T>(ruta: string, init?: RequestInit): Promise<T> {
   const r = await fetch(API + ruta, {

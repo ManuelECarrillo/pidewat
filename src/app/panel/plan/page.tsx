@@ -1,4 +1,4 @@
-import AvisoEstado, { pillEstado } from "@/components/AvisoEstado";
+import { pillEstado } from "@/components/AvisoEstado";
 import BotonEnviar from "@/components/BotonEnviar";
 import { estadoNegocio } from "@/lib/estado";
 import { dinero, fecha } from "@/lib/formato";
@@ -28,7 +28,10 @@ export default async function PanelPlan({ searchParams }: { searchParams: Promis
       {mp === "error" && <div className="alerta alerta-bad">No se pudo completar con Mercado Pago. Intenta de nuevo o escríbenos.</div>}
       {mp === "correo" && <div className="alerta alerta-bad">Mercado Pago no reconoció ese correo. Escribe el correo con el que entras a tu cuenta de Mercado Pago.</div>}
       {mp === "cancelado" && <div className="alerta">Cancelaste el cobro automático. Ya no se te cobrará; tu menú sigue activo hasta la fecha que ya pagaste.</div>}
-      <AvisoEstado estado={estado} precio={precio} />
+      {mp === "revision" && <p role="alert" className="alerta">Mercado Pago recibió la cancelación. Estamos esperando que se refleje en tu cuenta.</p>}
+      {estado.clave === "prueba" ? <p className="muted" style={{ margin: 0 }}>Conservas los días gratis que te quedan aunque pagues hoy.</p> :
+        estado.clave === "activo" ? null :
+        <p className="alerta" role="status">{estado.etiqueta}</p>}
       {negocio.mp_preapproval_id && (
         <div className="alerta alerta-ok">
           Tienes el cobro automático mensual activo con Mercado Pago.
@@ -42,10 +45,9 @@ export default async function PanelPlan({ searchParams }: { searchParams: Promis
         <div className="row between"><strong>Plan Pidewat</strong><span className="pill">{PLANES[negocio.plan === "plus" ? "plus" : "base"].nombre}</span></div>
         <div className="kpi" style={{ margin: "6px 0 2px" }}>{dinero(precio)}<span className="small muted" style={{ fontWeight: 600 }}> MXN al mes</span></div>
         <p className="small muted" style={{ marginTop: 0 }}>O {dinero(anual)} por un año (te ahorras 2 meses). Menú ilimitado, pedidos sin comisión, QR y fotos.</p>
-        {mpConfigurado() ? (
+        {!negocio.mp_preapproval_id && (mpConfigurado() ? (
           <>
             <form action={irAPagar}>
-              <input type="hidden" name="plan" value="base" />
               <label className="f small">Correo de tu cuenta de Mercado Pago
                 <input className="i" type="email" name="correo" required defaultValue={user.email || ""} aria-describedby="ayuda-correo-mp" />
                 <span id="ayuda-correo-mp" className="small muted">Debe ser el mismo con el que entras a Mercado Pago.</span>
@@ -54,21 +56,21 @@ export default async function PanelPlan({ searchParams }: { searchParams: Promis
               <p className="small muted" style={{ margin: "8px 0 0" }}>Mercado Pago te pide autorizar el cobro mensual. Nada se cobra sin tu autorización y lo cancelas aquí cuando quieras. Tu prueba gratis no pidió tarjeta.</p>
             </form>
             <form action={irAPagar} style={{ marginTop: 8 }}>
-              <input type="hidden" name="plan" value="base" />
               <input type="hidden" name="ciclo" value="anual" />
               <BotonEnviar className="btn btn-block">Pagar un año: {dinero(anual)}</BotonEnviar>
             </form>
           </>
         ) : (
-          ventas && <a className="btn btn-p btn-block" href={`https://wa.me/${ventas}?text=${textoActivar}`}>Activar mi plan por {dinero(precio)} al mes</a>
-        )}
+          ventas ? <a className="btn btn-p btn-block" href={`https://wa.me/${ventas}?text=${textoActivar}`}>Activar mi plan por {dinero(precio)} al mes</a>
+            : <a className="btn btn-block" href="mailto:pidewat.soporte@gmail.com?subject=Activar%20Pidewat">Solicitar activación por correo</a>
+        ))}
       </div>
 
-      <div className="card">
+      {ventas && !negocio.mp_preapproval_id && <div className="card">
         <h3>¿Prefieres transferencia o efectivo?</h3>
         <p className="small muted">Son {dinero(precio)} al mes. Escríbenos y te pasamos los datos; activamos tu plan en cuanto llegue el pago.</p>
         {ventas && <a className="btn btn-wa" href={`https://wa.me/${ventas}?text=${textoTransfer}`}>Pagar por transferencia</a>}
-      </div>
+      </div>}
 
       {pagos && pagos.length > 0 && (
         <section className="card">

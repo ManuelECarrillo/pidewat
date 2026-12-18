@@ -18,6 +18,7 @@ export function slugify(texto: string) {
 // Acepta "618 123 4567", "+52 1 618...", etc. y deja solo dígitos con lada 52.
 export function normalizarWhatsapp(texto: string) {
   const d = texto.replace(/\D/g, "");
+  if (/^521\d{10}$/.test(d)) return "52" + d.slice(3);
   if (d.length === 10) return "52" + d;
   return d;
 }

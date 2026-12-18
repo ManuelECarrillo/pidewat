@@ -1,86 +1,100 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { medir } from "@/lib/medicion";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { guardarUtm, medir, preferenciaMeta } from "@/lib/medicion";
 
+type Cola = ((...args: unknown[]) => void) & {
+  queue: unknown[][];
+  loaded: boolean;
+  version: string;
+  callMethod?: (...args: unknown[]) => void;
+};
 declare global {
-  interface Window {
-    fbq?: (...args: unknown[]) => void;
-  }
+  interface Window { fbq?: Cola; _fbq?: Cola }
 }
 
-const LLAVE = "pidewat:meta-consentimiento";
 const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID;
-const RUTAS_PROPIAS = new Set(["/", "/demo", "/empezar", "/terminos", "/privacidad", "/entrar"]);
+type Opcion = "aceptar" | "rechazar";
 
 function cargarPixel() {
-  if (!PIXEL || document.querySelector("script[data-pidewat-meta]")) return;
-  const fbq = (...args: unknown[]) => { (fbq as typeof fbq & { queue?: unknown[][] }).queue?.push(args); };
-  (fbq as typeof fbq & { queue?: unknown[][]; loaded?: boolean; version?: string }).queue = [];
-  (fbq as typeof fbq & { loaded?: boolean }).loaded = true;
-  (fbq as typeof fbq & { version?: string }).version = "2.0";
-  window.fbq = fbq;
+  if (!PIXEL || window.fbq) return;
+  const fbq: Cola = Object.assign((...args: unknown[]) => {
+    if (fbq.callMethod) fbq.callMethod(...args);
+    else fbq.queue.push(args);
+  }, { queue: [] as unknown[][], loaded: true, version: "2.0" });
+  window.fbq = window._fbq = fbq;
+  fbq("set", "autoConfig", false, PIXEL);
+  fbq("init", PIXEL);
   const script = document.createElement("script");
   script.async = true;
   script.src = "https://connect.facebook.net/en_US/fbevents.js";
-  script.dataset.pidewatMeta = "true";
   document.head.append(script);
-  window.fbq("init", PIXEL);
 }
 
-// El píxel no existe en el DOM hasta que la persona acepta; rechazar conserva solo nuestro conteo agregado.
 export default function MetaConsentimiento() {
   const ruta = usePathname();
-  const busqueda = useSearchParams();
-  const [eleccion, setEleccion] = useState<"aceptar" | "rechazar" | null>(null);
-  const esPaginaPropia = RUTAS_PROPIAS.has(ruta);
-  // En el panel no mostramos el aviso ni contamos visitas: solo deduplicamos el alta
-  // si esta persona ya habÃ­a aceptado la mediciÃ³n en una pÃ¡gina propia.
-  const esAltaEnPanel = ruta === "/panel" && Boolean(busqueda.get("meta_event"));
-
+  const publica = ruta === "/" || ruta === "/demo";
+  const [eleccion, elegir] = useState<Opcion | null | undefined>(undefined);
+  const [editar, cambiar] = useState(false);
+  const ultima = useRef("");
   useEffect(() => {
-    try { setEleccion(localStorage.getItem(LLAVE) as "aceptar" | "rechazar" | null); } catch { setEleccion("rechazar"); }
-  }, []);
-
-  useEffect(() => {
-    if (eleccion !== "aceptar" || !PIXEL || (!esPaginaPropia && !esAltaEnPanel)) return;
-    cargarPixel();
-    if (esPaginaPropia) window.fbq?.("track", "PageView");
-    if (ruta === "/demo") window.fbq?.("track", "ViewContent", { content_name: "demo" });
-    const eventId = busqueda.get("meta_event");
-    if (esAltaEnPanel && eventId) {
-      window.fbq?.("track", "CompleteRegistration", { content_name: "esencial", status: "trial" }, { eventID: eventId });
-      window.history.replaceState({}, "", "/panel?bienvenida=1");
-    }
-  }, [eleccion, esAltaEnPanel, esPaginaPropia, ruta, busqueda]);
-
-  useEffect(() => {
-    const conversion = (evento: Event) => {
-      if (eleccion !== "aceptar" || !esPaginaPropia) return;
-      const detalle = (evento as CustomEvent<{ nombre: string; eventId: string; contenido: string }>).detail;
-      if (detalle) window.fbq?.("track", detalle.nombre, { content_name: detalle.contenido }, { eventID: detalle.eventId });
+    const actualizar = () => {
+      const valor = preferenciaMeta();
+      if (valor !== "aceptar") window.fbq?.("consent", "revoke");
+      elegir(valor);
     };
-    window.addEventListener("pidewat:conversion-meta", conversion);
-    return () => window.removeEventListener("pidewat:conversion-meta", conversion);
-  }, [eleccion, esPaginaPropia]);
+    actualizar();
+    cambiar(false);
+    window.addEventListener("pageshow", actualizar);
+    window.addEventListener("focus", actualizar);
+    return () => {
+      window.removeEventListener("pageshow", actualizar);
+      window.removeEventListener("focus", actualizar);
+    };
+  }, [ruta]);
 
-  const decidir = (valor: "aceptar" | "rechazar") => {
+  // Las altas se atribuyen solo desde el servidor, después de crear el negocio.
+  // No inicializar Meta en formularios, menús de comercios ni paneles.
+  useEffect(() => {
+    if (!publica || eleccion !== "aceptar" || preferenciaMeta() !== "aceptar") {
+      ultima.current = "";
+      window.fbq?.("consent", "revoke");
+      return;
+    }
+    if (ultima.current === ruta) return;
+    ultima.current = ruta;
+    cargarPixel();
+    window.fbq?.("consent", "grant");
+    window.fbq?.("track", "PageView");
+    if (ruta === "/demo") window.fbq?.("track", "ViewContent", { content_name: "demo" });
+  }, [eleccion, publica, ruta]);
+
+  if (!PIXEL || eleccion === undefined) return null;
+  if (!editar && (eleccion || !publica)) {
+    return ruta === "/privacidad" ? (
+      <button className="btn preferencias-meta" onClick={() => cambiar(true)}>Cambiar cookies de anuncios</button>
+    ) : null;
+  }
+
+  function decidir(valor: Opcion) {
     try {
-      localStorage.setItem(LLAVE, valor);
-      document.cookie = `pidewat_meta_consentimiento=${valor}; Path=/; Max-Age=15552000; SameSite=Lax`;
+      document.cookie = "pidewat_meta_consentimiento=" + valor + "; Path=/; Max-Age=15552000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
+      localStorage.removeItem("pidewat:meta-consentimiento");
     } catch {}
-    setEleccion(valor);
-    medir(valor === "aceptar" ? "cookies_aceptar" : "cookies_rechazar", { unaVez: true });
-  };
-
-  if (!esPaginaPropia || eleccion !== null) return null;
+    const efectivo = preferenciaMeta() ?? "rechazar";
+    elegir(efectivo);
+    cambiar(false);
+    guardarUtm();
+    medir(efectivo === "aceptar" ? "cookies_aceptar" : "cookies_rechazar", { unaVez: true });
+  }
   return (
-    <aside className="aviso-cookies" aria-label="Preferencias de cookies">
-      <span>Usamos cookies de Meta para medir nuestros anuncios</span>
+    <aside className="aviso-cookies" aria-label="Preferencias de cookies" onKeyDown={e => { if (e.key === "Escape") decidir("rechazar"); }}>
+      <button className="cerrar-aviso" aria-label="Cerrar sin aceptar" onClick={() => decidir("rechazar")}>×</button>
+      <span>¿Nos permites medir anuncios con Meta? Al cerrar, se rechaza. <a href="/privacidad">Privacidad</a></span>
       <div>
-        <button type="button" onClick={() => decidir("aceptar")}>Aceptar</button>
-        <button type="button" className="aviso-cookies-rechazar" onClick={() => decidir("rechazar")}>Rechazar</button>
+        <button onClick={() => decidir("rechazar")}>Rechazar</button>
+        <button onClick={() => decidir("aceptar")}>Aceptar</button>
       </div>
     </aside>
   );

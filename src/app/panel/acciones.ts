@@ -39,6 +39,21 @@ const lista = (f: FormData, k: string) => {
   }).slice(0, 12).map((x) => x[0].toUpperCase() + x.slice(1));
 };
 
+function precioProducto(f: FormData) {
+  const valor = String(f.get("price") ?? "").trim();
+  if (!/^\d{1,6}([.,]\d{1,2})?$/.test(valor)) throw new Error("Escribe un precio válido en pesos.");
+  return Number(valor.replace(",", "."));
+}
+
+// Un ajuste de precio no debe reenviar una copia anterior del resto del producto.
+export async function guardarPrecio(f: FormData) {
+  const { sb, negocio } = await requiereDueno();
+  const { error, count } = await sb.from("products").update({ price: precioProducto(f) }, { count: "exact" })
+    .eq("id", String(f.get("id"))).eq("business_id", negocio.id);
+  if (error || count !== 1) throw new Error("No se pudo actualizar el precio. Recarga el menú.");
+  refrescar(negocio.slug);
+}
+
 export async function guardarProducto(f: FormData) {
   const { sb, negocio } = await requiereDueno();
   const id = txt(f, "id", 40);
@@ -52,7 +67,7 @@ export async function guardarProducto(f: FormData) {
     business_id: negocio.id,
     name: txt(f, "name", 120) || "Sin nombre",
     description: txt(f, "description", 400),
-    price: num(f, "price"),
+    price: precioProducto(f),
     category_id,
     image_url: imagen(f, "image_url"),
     available: !f.has("available_present") || si(f, "available"),
@@ -69,13 +84,16 @@ export async function guardarProducto(f: FormData) {
 
 export async function alternarAgotado(f: FormData) {
   const { sb, negocio } = await requiereDueno();
-  await sb.from("products").update({ available: f.get("available") === "true" }).eq("id", String(f.get("id"))).eq("business_id", negocio.id);
+  const { error, count } = await sb.from("products").update({ available: f.get("available") === "true" }, { count: "exact" })
+    .eq("id", String(f.get("id"))).eq("business_id", negocio.id);
+  if (error || count !== 1) throw new Error("No se pudo cambiar la disponibilidad. Recarga el menú.");
   refrescar(negocio.slug);
 }
 
 export async function borrarProducto(f: FormData) {
   const { sb, negocio } = await requiereDueno();
-  await sb.from("products").delete().eq("id", String(f.get("id"))).eq("business_id", negocio.id);
+  const { error, count } = await sb.from("products").delete({ count: "exact" }).eq("id", String(f.get("id"))).eq("business_id", negocio.id);
+  if (error || count !== 1) throw new Error("No se pudo borrar el platillo. Recarga el menú.");
   refrescar(negocio.slug);
 }
 
@@ -100,6 +118,9 @@ export async function guardarNegocio(f: FormData) {
   const { sb, negocio } = await requiereDueno();
   const whatsapp = normalizarWhatsapp(String(f.get("whatsapp") ?? ""));
   if (!/^[0-9]{10,15}$/.test(whatsapp)) redirect("/panel/negocio?error=whatsapp");
+  if (!["accepts_table", "accepts_pickup", "accepts_delivery"].some(k => si(f, k))) {
+    redirect("/panel/negocio?error=entrega");
+  }
   const color = String(f.get("color") ?? "");
   const horario = leerHorario(f.get("horario"));
   const datos = {
@@ -107,7 +128,7 @@ export async function guardarNegocio(f: FormData) {
     whatsapp,
     description: txt(f, "description", 300),
     address: txt(f, "address", 200),
-    horario,
+    ...(negocio.horario !== undefined ? { horario } : {}),
     hours: horario ? resumenHorario(horario) : txt(f, "hours", 200),
     logo_url: imagen(f, "logo_url"),
     cover_url: imagen(f, "cover_url"),
@@ -119,13 +140,9 @@ export async function guardarNegocio(f: FormData) {
     delivery_fee: num(f, "delivery_fee"),
     delivery_note: txt(f, "delivery_note", 200),
   };
-  // El interruptor de seguimiento va aparte: si aún no existe la columna (migración 2026-12-02), lo demás se guarda igual
-  let { error } = await sb.from("businesses").update(f.has("seguimiento_present") ? { ...datos, seguimiento: si(f, "seguimiento") } : datos).eq("id", negocio.id);
-  if (error) ({ error } = await sb.from("businesses").update(datos).eq("id", negocio.id));
-  if (error) { // aún sin la columna horario: se guarda lo demás
-    const { horario: _, ...sinHorario } = datos;
-    await sb.from("businesses").update(sinHorario).eq("id", negocio.id);
-  }
+  const cambios = f.has("seguimiento_present") ? { ...datos, seguimiento: si(f, "seguimiento") } : datos;
+  const { error, count } = await sb.from("businesses").update(cambios, { count: "exact" }).eq("id", negocio.id);
+  if (error || count !== 1) redirect("/panel/negocio?error=guardar");
   refrescar(negocio.slug);
   redirect("/panel/negocio?ok=1");
 }

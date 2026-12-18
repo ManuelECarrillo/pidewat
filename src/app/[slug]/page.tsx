@@ -51,8 +51,10 @@ async function cargar(slug: string) {
     sb.from("categories").select("*").eq("business_id", negocio.id).order("position").order("name"),
     sb.from("products").select("*").eq("business_id", negocio.id).order("position").order("name"),
   ]);
+  // Si falló una consulta, no sustituir una página válida por un menú vacío o reactivar una pausa.
+  if (!cobro || !categorias || !productos) throw new Error("No se pudo recuperar el menú completo.");
   return {
-    negocio, activo: cobro ? estadoNegocio(cobro).activo : true,
+    negocio, activo: estadoNegocio(cobro).activo,
     categorias: (categorias || []) as Categoria[], productos: (productos || []) as Producto[],
   };
 }
@@ -86,7 +88,8 @@ export default async function PaginaNegocio({ params }: Props) {
   return (
     <main className="menu-publico" style={{ ["--c" as string]: negocio.color, ["--c-ink" as string]: tinta }}>
       <BotonVolver />
-      <div className="portada">
+      <div className={negocio.cover_url ? "portada" : "portada toldo"}>
+        {negocio.id === "demo" && <a className="demo-insignia" href="/">← Pidewat · Menú de ejemplo</a>}
         {negocio.cover_url && <img src={negocio.cover_url} alt="" width={1440} height={480} fetchPriority="high" decoding="async" />}
       </div>
       <div className="wrap cabecera">
@@ -97,14 +100,14 @@ export default async function PaginaNegocio({ params }: Props) {
           <div className="cabecera-local-info">
             <h1>{negocio.name}</h1>
             <div className="cabecera-chips">
-              <ChipAbierto horario={negocio.horario} inicial={cerrado} />
-              {negocio.hours && <span className="horario-menu"><IconoEstado abierto /><span>{negocio.hours}</span></span>}
+              {negocio.id === "demo" ? <b className="sin-envio">Prueba sin enviar mensajes</b> : <ChipAbierto horario={negocio.horario} inicial={cerrado} />}
+              {negocio.id !== "demo" && negocio.hours && <span className="horario-menu"><IconoEstado abierto /><span>{negocio.hours}</span></span>}
             </div>
           </div>
         </div>
         <ProximaApertura horario={negocio.horario} inicial={cerrado} />
         {negocio.description && <p className="muted">{negocio.description}</p>}
-        {negocio.address && mapa && <div className="direccion-menu"><span>{negocio.address}</span><a className="como-llegar" href={mapa} target="_blank" rel="noopener noreferrer" aria-label={`Cómo llegar a ${negocio.name}`}><IconoUbicacion />Cómo llegar</a></div>}
+        {negocio.id !== "demo" && negocio.address && mapa && <div className="direccion-menu"><span>{negocio.address}</span><a className="como-llegar" href={mapa} target="_blank" rel="noopener noreferrer" aria-label={`Cómo llegar a ${negocio.name}`}><IconoUbicacion />Cómo llegar</a></div>}
       </div>
 
       {d.activo ? (

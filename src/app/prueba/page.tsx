@@ -22,6 +22,7 @@ export default function Prueba() {
         <p className="muted" style={{ fontSize: "1.1rem" }}>
           Para tu puesto, local o restaurante. Tus clientes piden desde su casa o ahí mismo, y el pedido te llega ordenado a tu WhatsApp.
         </p>
+        {!ventas && <a className="btn btn-p" href="/empezar">Crear mi menú gratis</a>}
         {ventas && (
           <BotonWhatsApp
             href={href}
@@ -29,7 +30,7 @@ export default function Prueba() {
             className="btn btn-wa"
           />
         )}
-        <p className="small muted" style={{ marginTop: 10 }}>Te contesto por WhatsApp. {DIAS_PRUEBA} días gratis, sin tarjeta.</p>
+        <p className="small muted" style={{ marginTop: 10 }}>{ventas && "Te contesto por WhatsApp. "}{DIAS_PRUEBA} días gratis, sin tarjeta.</p>
       </section>
 
       <section className="wrap" style={{ paddingBottom: 24 }}>
