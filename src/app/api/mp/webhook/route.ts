@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   firmaValida, leerReferencia, obtenerPago, obtenerPagoAutorizado, obtenerPreapproval,
 } from "@/lib/mercadopago";
+import { extenderPago } from "@/lib/estado";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { Plan } from "@/lib/planes";
 
@@ -73,5 +74,29 @@ async function abonar(negocioId: string, plan: Plan, monto: number, meses: numbe
   const { error } = await sb.rpc("abonar_pago_mp", {
     p_negocio: negocioId, p_plan: plan, p_monto: monto, p_meses: meses, p_mp_id: mpId,
   });
-  if (error) throw error;
+  if (!error) return;
+  // Si la base todavía no tiene la función (migración 2026-12-18 sin aplicar), el cobro de los
+  // clientes actuales no se puede caer: se usa el registro anterior, en dos pasos.
+  if (!funcionFaltante(error)) throw error;
+  console.warn("abonar_pago_mp no existe: se usa el registro anterior");
+  await abonarSinFuncion(negocioId, plan, monto, meses, mpId);
+}
+
+const funcionFaltante = (e: { code?: string; message?: string }) =>
+  e.code === "PGRST202" || e.code === "42883" || (/abonar_pago_mp/.test(e.message ?? "") && /not find|does not exist/i.test(e.message ?? ""));
+
+async function abonarSinFuncion(negocioId: string, plan: Plan, monto: number, meses: number, mpId: string) {
+  const sb = supabaseAdmin();
+  // mp_id es único: si Mercado Pago avisa dos veces, el segundo insert falla y no se suma doble.
+  const { error } = await sb.from("payments").insert({ business_id: negocioId, amount: monto, method: "mercadopago", months: meses, mp_id: mpId });
+  if (error) {
+    if (error.code === "23505") return;
+    throw error;
+  }
+  const { data: n, error: e2 } = await sb.from("businesses").select("paid_until, trial_ends_at").eq("id", negocioId).single();
+  if (e2 || !n) throw e2 ?? new Error("El negocio no existe");
+  const { error: e3 } = await sb.from("businesses")
+    .update({ paid_until: extenderPago(n.paid_until ?? null, meses, n.trial_ends_at), plan, paused: false })
+    .eq("id", negocioId);
+  if (e3) throw e3;
 }
