@@ -40,7 +40,7 @@ const PREGUNTAS = [
   { p: "¿Mis clientes tienen que descargar una aplicación?", r: "No. Abren tu menú con un link o escaneando tu QR, y piden desde ahí." },
   { p: "¿Puedo usar mi WhatsApp actual?", r: "Sí. El pedido te llega a tu WhatsApp de siempre, ya ordenado y con su total." },
   { p: "¿Pidewat cobra comisión por pedido?", r: "No. Solo pagas tu mensualidad, vendas lo que vendas." },
-  ...(FOTO ? [{ p: "¿Tengo que escribir todo mi menú?", r: "No. Le tomas foto a tu menú impreso, a tu pizarrón o a una hoja escrita a mano, y la app pasa tus platillos y precios. Antes de guardar los revisas y corriges lo que haga falta. En la prueba gratis puedes cargar 1 foto y con tu plan, 4 al mes." }] : []),
+  ...(FOTO ? [{ p: "¿Tengo que escribir todo mi menú?", r: "No. Le tomas foto a tu menú impreso, a tu pizarrón o a una hoja escrita a mano, o subes una que ya tengas en tu galería, y la app pasa tus platillos y precios. Antes de guardar los revisas y corriges lo que haga falta. En la prueba gratis puedes cargar 1 foto y con tu plan, 4 al mes." }] : []),
   { p: "¿Puedo cambiar precios y productos?", r: "Sí, desde tu panel en el celular: precios, fotos, horario y marcar productos como agotados." },
   { p: `¿Qué pasa después de los ${DIAS_PRUEBA} días?`, r: "Te avisamos antes. Si quieres seguir, activas tu mensualidad con Mercado Pago; nunca se cobra nada sin que tú lo autorices. Si no, tu menú se pausa y no pagas nada." },
   { p: "¿Cómo cancelo?", r: "Desde tu panel, cuando quieras. No hay plazos forzosos." },
@@ -88,7 +88,7 @@ export default async function Landing() {
               {FOTO && (
                 <p className={s.heroFoto}>
                   <IconoCamara />
-                  <span><strong>¿Ya tienes menú impreso?</strong> Tómale una foto y tus platillos y precios se cargan solos.</span>
+                  <span><strong>¿Ya tienes menú impreso?</strong> Tómale una foto o sube una de tu galería, y tus platillos y precios se cargan solos.</span>
                 </p>
               )}
               <ul className={s.heroGarantias}>
@@ -161,7 +161,7 @@ export default async function Landing() {
                   {FOTO ? (
                     <>
                       <h3>Le tomas foto a tu menú</h3>
-                      <p>Tu menú impreso, tu pizarrón o una hoja escrita a mano. La app lee tus platillos y precios, tú los revisas y listo. También puedes escribirlos uno por uno.</p>
+                      <p>Tómala en el momento o súbela de tu galería: menú impreso, pizarrón u hoja escrita a mano. La app lee tus platillos y precios, tú los revisas y listo. También puedes escribirlos uno por uno.</p>
                     </>
                   ) : (
                     <>
