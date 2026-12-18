@@ -6,11 +6,11 @@ const B = "demo";
 export const negocioDemo: Negocio = {
   id: B,
   slug: "demo",
-  name: "El Fogón de Durango",
+  name: "Burger Norte",
   whatsapp: process.env.NEXT_PUBLIC_PIDEWAT_WHATSAPP || "5216180000000",
-  description: "Gorditas, caldillo y antojitos duranguenses hechos al momento.",
-  address: "Av. 20 de Noviembre 123, Centro, Durango",
-  hours: "Lun a Sáb 8:00 a 17:00 · Dom 9:00 a 15:00",
+  description: "Hamburguesas al carbón, hot dogs y papas hechas al momento.",
+  address: "Av. Juárez 123, Centro",
+  hours: "Mar a Dom 18:00 a 23:30",
   horario: null, // la demo siempre recibe pedidos, para enseñarla a cualquier hora
   logo_url: null,
   cover_url: null,
@@ -28,11 +28,10 @@ export const negocioDemo: Negocio = {
 };
 
 const cats: [string, string][] = [
-  ["gorditas", "Gorditas"],
-  ["platillos", "Platillos"],
-  ["tacos", "Tacos"],
+  ["hamburguesas", "Hamburguesas"],
+  ["hotdogs", "Hot dogs"],
+  ["papas", "Papas y extras"],
   ["bebidas", "Bebidas"],
-  ["postres", "Postres"],
 ];
 
 export const categoriasDemo: Categoria[] = cats.map(([id, name], i) => ({ id, business_id: B, name, position: i }));
@@ -43,29 +42,30 @@ const p = (category_id: string, name: string, price: number, description: string
 
 // Para enseñar tamaños y extras (plan Esencial)
 const conOpciones = (x: Omit<Producto, "position" | "id">, opciones: unknown) => ({ ...x, opciones });
-const extrasGordita = [{ nombre: "Extras", tipo: "varias", obligatorio: false, max: 2, opciones: [{ nombre: "Queso extra", precio: 8 }, { nombre: "Aguacate", precio: 10 }] }];
+const extrasBurger = [
+  { nombre: "Carne", tipo: "una", obligatorio: true, opciones: [{ nombre: "Sencilla", precio: 0 }, { nombre: "Doble", precio: 30 }] },
+  { nombre: "Extras", tipo: "varias", obligatorio: false, max: 3, opciones: [{ nombre: "Queso extra", precio: 10 }, { nombre: "Tocino", precio: 15 }, { nombre: "Piña", precio: 10 }] },
+];
+const extrasDogo = [{ nombre: "Extras", tipo: "varias", obligatorio: false, max: 2, opciones: [{ nombre: "Queso derretido", precio: 10 }, { nombre: "Tocino", precio: 10 }] }];
 
 const lista = [
-  conOpciones(p("gorditas", "Gordita de chicharrón prensado", 28, "De maíz, hecha a mano en comal.", true, ["Salsa", "Cebolla"]), extrasGordita),
-  p("gorditas", "Gordita de asado rojo", 28),
-  p("gorditas", "Gordita de rajas con queso", 28),
-  p("gorditas", "Gordita de frijoles con queso", 24),
-  p("gorditas", "Gordita de picadillo", 28, null, false),
-  p("platillos", "Caldillo duranguense", 120, "Carne seca, chile pasado y papa. Con tortillas de harina."),
-  p("platillos", "Asado rojo de puerco", 115, "Con arroz, frijoles y tortillas."),
-  p("platillos", "Enchiladas rojas (4)", 95, "Rellenas de queso, con lechuga y crema.", true, ["Lechuga", "Crema", "Cebolla"]),
-  p("platillos", "Chile relleno", 105, "De queso, capeado, en caldillo de jitomate."),
-  p("tacos", "Orden de tacos de barbacoa (5)", 90),
-  p("tacos", "Orden de tacos de asada (5)", 95),
-  p("tacos", "Taco de tripa", 22),
-  conOpciones(p("bebidas", "Agua fresca", 25, "Hecha en casa."), [
-    { nombre: "Sabor", tipo: "una", obligatorio: true, opciones: [{ nombre: "Horchata", precio: 0 }, { nombre: "Jamaica", precio: 0 }, { nombre: "Limón con chía", precio: 0 }] },
-    { nombre: "Tamaño", tipo: "una", obligatorio: true, opciones: [{ nombre: "Medio litro", precio: 0 }, { nombre: "1 litro", precio: 10 }] },
+  conOpciones(p("hamburguesas", "Hamburguesa clásica", 95, "Carne al carbón, queso americano, lechuga y jitomate.", true, ["Cebolla", "Jitomate", "Lechuga", "Chiles"]), extrasBurger),
+  conOpciones(p("hamburguesas", "Hamburguesa BBQ", 115, "Con tocino, aros de cebolla y salsa BBQ.", true, ["Cebolla", "Pepinillos"]), extrasBurger),
+  conOpciones(p("hamburguesas", "Hamburguesa hawaiana", 110, "Con piña asada y jamón.", true, ["Cebolla", "Jitomate"]), extrasBurger),
+  p("hamburguesas", "Hamburguesa de pollo", 105, "Pechuga empanizada y aderezo de chipotle."),
+  conOpciones(p("hotdogs", "Hot dog jumbo", 45, "Salchicha jumbo envuelta en tocino.", true, ["Cebolla", "Jitomate", "Chiles", "Mostaza"]), extrasDogo),
+  conOpciones(p("hotdogs", "Hot dog sencillo", 35, null, true, ["Cebolla", "Jitomate", "Mostaza"]), extrasDogo),
+  p("hotdogs", "Hot dog de salchicha de pavo", 40, null, false),
+  conOpciones(p("papas", "Papas a la francesa", 45, "Con sal y catsup.", true), [
+    { nombre: "Tamaño", tipo: "una", obligatorio: true, opciones: [{ nombre: "Medianas", precio: 0 }, { nombre: "Grandes", precio: 15 }] },
   ]),
-  p("bebidas", "Refresco de vidrio", 25),
-  p("bebidas", "Café de olla", 20),
-  p("postres", "Flan napolitano", 40),
-  p("postres", "Arroz con leche", 35),
+  p("papas", "Papas gajo con queso", 70),
+  p("papas", "Aros de cebolla", 60),
+  conOpciones(p("bebidas", "Refresco 600 ml", 25, null), [
+    { nombre: "Sabor", tipo: "una", obligatorio: true, opciones: [{ nombre: "Cola", precio: 0 }, { nombre: "Naranja", precio: 0 }, { nombre: "Manzana", precio: 0 }] },
+  ]),
+  p("bebidas", "Agua de horchata 1 L", 35),
+  p("bebidas", "Malteada de vainilla", 55),
 ];
 
 export const productosDemo: Producto[] = lista.map((x, i) => ({ ...x, id: `d${i}`, position: i }));
