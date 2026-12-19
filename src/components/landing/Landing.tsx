@@ -6,6 +6,7 @@ import { BotonProbar, BotonVerDemo, MedirVisita } from "./Medicion";
 import { BurbujaWhatsapp, Captura, MenuMini, Telefono } from "./Mockups";
 import CtaMovil from "./CtaMovil";
 import DemoSeccion from "./DemoSeccion";
+import VideoLargo from "./VideoLargo";
 import Revelar from "./Revelar";
 import s from "./Landing.module.css";
 
@@ -59,6 +60,7 @@ export default async function Landing() {
         <div className={s.contenedor}>
           <Link href="/" className={s.marca} aria-label="Pidewat beta, inicio">Pide<span>wat</span><small className={s.beta}>beta</small></Link>
           <nav className={s.navLinks} aria-label="Secciones">
+            <a href="#video">Video</a>
             <a href="#como-funciona">Cómo funciona</a>
             <a href="#demo">Demo</a>
             <a href="#precios">Precios</a>
@@ -85,6 +87,7 @@ export default async function Landing() {
                 <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar GRATIS</BotonProbar>
                 <BotonVerDemo className={s.botonSecundario}>Probar un pedido ↓</BotonVerDemo>
               </div>
+              <a href="#video" className={s.heroVideoLink}><span aria-hidden="true">▶</span> Mira cómo funciona en 1 minuto</a>
               {FOTO && (
                 <p className={s.heroFoto}>
                   <IconoCamara />
@@ -105,6 +108,28 @@ export default async function Landing() {
                 <span className={s.heroBurbujaEtiqueta}>Así te llega</span>
                 <BurbujaWhatsapp />
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Video de 1 minuto: todo Pidewat explicado de punta a punta */}
+        <section id="video" className={`${s.seccion} ${s.seccionCrema}`} aria-labelledby="t-video">
+          <div className={`${s.contenedor} ${s.videoGrid}`}>
+            <Revelar className={s.videoTexto}>
+              <p className={s.numero}>Video · 1 minuto</p>
+              <h2 id="t-video" className={s.titulo}>Mira cómo funciona en un minuto</h2>
+              <p className={s.bajada}>De la libreta al pedido completo en tu WhatsApp, paso por paso.</p>
+            </Revelar>
+            <VideoLargo />
+            <div className={s.videoDetalle}>
+              <ul className={s.videoLista}>
+                {FOTO && <li>Cargas tu menú con una foto</li>}
+                <li>Compartes tu link o tu QR</li>
+                <li>Tu cliente elige, agrega extras o quita ingredientes</li>
+                <li>Ves cada pedido: nuevo, preparando y listo</li>
+                <li>Sin comisiones por pedido</li>
+              </ul>
+              <BotonProbar href={ESENCIAL} origen="video" className={`${s.botonPrincipal} ${s.videoBoton}`}>Probar GRATIS</BotonProbar>
             </div>
           </div>
         </section>
