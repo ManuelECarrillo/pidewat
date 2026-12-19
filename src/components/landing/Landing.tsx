@@ -13,6 +13,8 @@ import s from "./Landing.module.css";
 // Regla: aquí solo se anuncia lo que ya funciona. Pidewat está en beta con un solo plan (2026-12-02).
 
 const ESENCIAL = "/empezar?plan=esencial";
+// «Cargar el menú con una foto» solo se anuncia si la lectura con IA está activada en este entorno.
+const FOTO = Boolean(process.env.ANTHROPIC_API_KEY);
 
 const INCLUYE_ESENCIAL = [
   "Menú digital con tu logo y tus colores",
@@ -21,7 +23,7 @@ const INCLUYE_ESENCIAL = [
   "Carrito con cantidades y total",
   "Pedidos ordenados a tu WhatsApp",
   "Tu QR listo para imprimir",
-  ...(process.env.ANTHROPIC_API_KEY ? ["Importa los platillos de una foto y revisa los precios"] : []),
+  ...(FOTO ? ["Carga tu menú con una foto: la app lee platillos y precios"] : []),
   "Panel para cambiar precios y agotados desde el celular",
   "Anota en tu panel los pedidos que te hacen en persona",
   "Tu cliente ve su número de pedido y cuándo está listo (beta)",
@@ -38,6 +40,7 @@ const PREGUNTAS = [
   { p: "¿Mis clientes tienen que descargar una aplicación?", r: "No. Abren tu menú con un link o escaneando tu QR, y piden desde ahí." },
   { p: "¿Puedo usar mi WhatsApp actual?", r: "Sí. El pedido te llega a tu WhatsApp de siempre, ya ordenado y con su total." },
   { p: "¿Pidewat cobra comisión por pedido?", r: "No. Solo pagas tu mensualidad, vendas lo que vendas." },
+  ...(FOTO ? [{ p: "¿Tengo que escribir todo mi menú?", r: "No. Le tomas foto a tu menú impreso, a tu pizarrón o a una hoja escrita a mano, o subes una que ya tengas en tu galería, y la app pasa tus platillos y precios. Antes de guardar los revisas y corriges lo que haga falta. En la prueba gratis puedes cargar 1 foto y con tu plan, 4 al mes." }] : []),
   { p: "¿Puedo cambiar precios y productos?", r: "Sí, desde tu panel en el celular: precios, fotos, horario y marcar productos como agotados." },
   { p: `¿Qué pasa después de los ${DIAS_PRUEBA} días?`, r: "Te avisamos antes. Si quieres seguir, activas tu mensualidad con Mercado Pago; nunca se cobra nada sin que tú lo autorices. Si no, tu menú se pausa y no pagas nada." },
   { p: "¿Cómo cancelo?", r: "Desde tu panel, cuando quieras. No hay plazos forzosos." },
@@ -63,7 +66,7 @@ export default async function Landing() {
           </nav>
           <div className={s.barraAcciones}>
             <a href="/entrar" className={s.entrar}>Entrar</a>
-            <BotonProbar href={ESENCIAL} origen="barra" className={`${s.botonChico} ${s.barraProbar}`}>Probar gratis</BotonProbar>
+            <BotonProbar href={ESENCIAL} origen="barra" className={`${s.botonChico} ${s.barraProbar}`}>Probar GRATIS</BotonProbar>
           </div>
         </div>
       </header>
@@ -79,9 +82,15 @@ export default async function Landing() {
                 Comparte tu menú con un enlace o QR. Tu cliente elige platillos y extras. Tú recibes un solo mensaje con todo el pedido y el total.
               </p>
               <div className={s.heroCtas}>
-                <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar {DIAS_PRUEBA} días gratis</BotonProbar>
+                <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar GRATIS</BotonProbar>
                 <BotonVerDemo className={s.botonSecundario}>Probar un pedido ↓</BotonVerDemo>
               </div>
+              {FOTO && (
+                <p className={s.heroFoto}>
+                  <IconoCamara />
+                  <span><strong>¿Ya tienes menú impreso?</strong> Tómale una foto o sube una de tu galería, y tus platillos y precios se cargan solos.</span>
+                </p>
+              )}
               <ul className={s.heroGarantias}>
                 <li>Sin tarjeta</li>
                 <li>Sin comisión por pedido</li>
@@ -145,12 +154,21 @@ export default async function Landing() {
                     <div className={s.papel}>
                       <span>MENÚ</span><i /><i /><i /><i />
                     </div>
-                    <span className={s.pasoFlecha}>→</span>
+                    <span className={FOTO ? `${s.pasoFlecha} ${s.pasoCamara}` : s.pasoFlecha}>{FOTO ? <IconoCamara /> : "→"}</span>
                     <div className={s.mini}><MenuMini conCarrito={false} /></div>
                   </div>
                   <span className={s.pasoNum}>1</span>
-                  <h3>Armas tu menú en minutos</h3>
-                  <p>Escribe el nombre y el precio de un platillo. Después puedes agregar fotos, tamaños y extras desde el celular.</p>
+                  {FOTO ? (
+                    <>
+                      <h3>Le tomas foto a tu menú</h3>
+                      <p>Tómala en el momento o súbela de tu galería: menú impreso, pizarrón u hoja escrita a mano. La app lee tus platillos y precios, tú los revisas y listo. También puedes escribirlos uno por uno.</p>
+                    </>
+                  ) : (
+                    <>
+                      <h3>Armas tu menú en minutos</h3>
+                      <p>Escribe el nombre y el precio de un platillo. Después puedes agregar fotos, tamaños y extras desde el celular.</p>
+                    </>
+                  )}
                 </Revelar>
               <Revelar como="li" className={s.paso} retraso={100}>
                   <div className={s.pasoVisual} aria-hidden="true">
@@ -180,20 +198,20 @@ export default async function Landing() {
           <div className={s.contenedor}>
             <Revelar>
               <p className={s.numero}>03 · Precios</p>
-              <h2 id="t-precios" className={s.titulo}>Un precio claro al mes. Sin comisiones.</h2>
+              <h2 id="t-precios" className={s.titulo}>Empieza GRATIS. Sin comisiones.</h2>
             </Revelar>
             <div className={`${s.planes} ${s.planesUno}`}>
               <Revelar className={`${s.plan} ${s.planDestacado}`}>
                 <div className={s.planCabeza}>
                   <h3>Pidewat Esencial</h3>
-                  <span className={s.planInsignia}>{DIAS_PRUEBA} días gratis</span>
+                  <span className={s.planInsignia}>Sin tarjeta</span>
                 </div>
                 <p className={s.planPara}>Para puestos y negocios pequeños.</p>
-                <p className={s.precio}><strong>{dinero(PLANES.base.mensual)}</strong> <span>MXN al mes</span></p>
+                <p className={s.precio}><strong>GRATIS</strong> <span className={s.precioLetraChica}>{DIAS_PRUEBA} días. Después, {dinero(PLANES.base.mensual)} MXN al mes si decides seguir.</span></p>
                 <ul className={s.planLista}>
                   {INCLUYE_ESENCIAL.map((x) => <li key={x}>{x}</li>)}
                 </ul>
-                <BotonProbar href={ESENCIAL} origen="planes" className={`${s.botonPrincipal} ${s.botonAncho}`}>Probar {DIAS_PRUEBA} días gratis</BotonProbar>
+                <BotonProbar href={ESENCIAL} origen="planes" className={`${s.botonPrincipal} ${s.botonAncho}`}>Probar GRATIS</BotonProbar>
               </Revelar>
             </div>
             <p className={s.condiciones}>
@@ -223,7 +241,7 @@ export default async function Landing() {
         <section id="cta-final" className={s.final} aria-labelledby="t-final">
           <div className={`${s.contenedor} ${s.finalInterior}`}>
             <h2 id="t-final" className={s.finalTitulo}>Tu menú puede empezar a trabajar por ti</h2>
-            <BotonProbar href={ESENCIAL} origen="final" className={s.botonBlanco}>Empezar prueba gratis</BotonProbar>
+            <BotonProbar href={ESENCIAL} origen="final" className={s.botonBlanco}>Probar GRATIS</BotonProbar>
             <p className={s.finalCondiciones}>{DIAS_PRUEBA} días gratis · Sin tarjeta · Sin comisión por pedido · Cancelas cuando quieras</p>
           </div>
         </section>
@@ -237,7 +255,16 @@ export default async function Landing() {
           <a href="/entrar">Entrar</a>
         </div>
       </footer>
-      <CtaMovil href={ESENCIAL}>Probar {DIAS_PRUEBA} días gratis</CtaMovil>
+      <CtaMovil href={ESENCIAL}>Probar GRATIS</CtaMovil>
     </div>
+  );
+}
+
+function IconoCamara() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4V8Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
   );
 }

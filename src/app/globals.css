@@ -497,13 +497,40 @@ div.d.on > .d-titulo { border-bottom: 1px solid var(--line); }
 
 /* Pantalla de cocina */
 .cocina { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.orden { border-left: 6px solid var(--line); }
-.orden.nuevo { border-left-color: var(--c); }
-.orden.preparando { border-left-color: var(--warn); }
-.orden.listo { border-left-color: var(--ok); }
-.orden h3 { margin: 0; font-size: 1.3rem; }
-.orden .lin { padding: 4px 0; border-bottom: 1px dashed var(--line); }
-.orden .lin b { font-size: 1.05rem; }
+/* Cada pedido es una comanda: cabecera teñida según el estado, corte de ticket y renglones con su cantidad.
+   Sin barra de color al costado (Eduardo, 2026-12-18). */
+.orden { --tono: #f1ede7; --tinta-estado: #4a4540; position: relative; padding: 0; overflow: hidden; border-radius: 22px; transition: box-shadow .2s, transform .2s; }
+.orden.nuevo { padding: 0; display: block; border-top: 1px solid var(--line); /* anula la regla general .nuevo del alta */ --tono: color-mix(in srgb, var(--c) 13%, #fff); --tinta-estado: color-mix(in srgb, var(--c) 82%, #000); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 40%, transparent), 0 18px 34px -18px color-mix(in srgb, var(--c) 70%, #000); }
+.orden.preparando { --tono: #fdf0d5; --tinta-estado: var(--warn); }
+.orden.listo { --tono: #def7e7; --tinta-estado: var(--ok); }
+.orden.entregado, .orden.cancelado { opacity: .78; }
+.orden-cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px 18px; background: var(--tono); position: relative; }
+/* Corte de ticket: línea punteada con dos muescas del color del fondo */
+.orden-cabeza::before, .orden-cabeza::after { content: ""; position: absolute; bottom: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); z-index: 1; }
+.orden-cabeza::before { left: -10px; } .orden-cabeza::after { right: -10px; }
+.orden-num { display: grid; place-items: center; min-width: 64px; padding: 6px 10px; border-radius: 16px; background: #fff; box-shadow: 0 6px 14px -8px rgba(29,27,25,.35); line-height: 1; }
+.orden-num span { font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.orden-num strong { font-size: 1.6rem; font-weight: 800; color: var(--tinta-estado); margin-top: 2px; }
+.orden-meta { display: grid; gap: 2px; min-width: 0; }
+.orden-meta b { font-size: 1.15rem; line-height: 1.15; }
+.orden-meta span { font-size: .8125rem; color: var(--muted); line-height: 1.3; }
+.orden-estado { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #fff; color: var(--tinta-estado); font-size: .78rem; font-weight: 800; white-space: nowrap; }
+.orden-estado i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.orden.nuevo .orden-estado i { animation: latido 1.4s ease-in-out infinite; }
+@keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); } 50% { box-shadow: 0 0 0 6px transparent; } }
+.orden-lineas { padding: 10px 16px 4px; border-top: 2px dashed color-mix(in srgb, var(--tinta-estado) 22%, var(--line)); }
+.orden .lin { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 9px 0; }
+.orden .lin + .lin { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.lin-cant { display: grid; place-items: center; min-width: 38px; height: 34px; padding: 0 6px; border-radius: 10px; background: var(--tono); color: var(--tinta-estado); font-weight: 800; font-size: .95rem; }
+.lin-txt b { font-size: 1.05rem; line-height: 1.3; }
+.lin-txt .small { color: var(--muted); }
+.lin-txt .lin-sin { color: var(--bad); font-weight: 700; }
+.orden-nota { margin: 4px 16px 0; padding: 8px 12px; border-radius: 12px; background: #fff8e6; }
+.orden-total { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 16px 0; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: .9rem; }
+.orden-total b { color: var(--text); font-size: 1.15rem; }
+.orden .alerta { margin-inline: 16px; }
+.orden-acciones { padding: 12px 16px 16px; }
+@media (prefers-reduced-motion: reduce) { .orden.nuevo .orden-estado i { animation: none; } }
 .cocina-filtros { margin-bottom: 12px; }
 
 /* Solicitud de prueba (/empezar) */
