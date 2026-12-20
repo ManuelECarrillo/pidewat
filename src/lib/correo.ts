@@ -44,7 +44,7 @@ export const enlaceAuth = (tokenHash: string, tipo: "signup" | "magiclink" | "re
 
 export function correoConfirmar(para: string, negocio: string, url: string) {
   return enviar(para, "Confirma tu correo de Pidewat",
-    plantilla("Confirma tu correo", `Tu menú de ${negocio} ya está creado y tus 14 días gratis empezaron. Confirma tu correo para poder recuperar tu contraseña si un día la olvidas.`, "Confirmar mi correo", url),
+    plantilla("Confirma tu correo", `Tu menú de ${negocio} ya está creado y tus 14 días gratis empezaron. Toca el botón para confirmar tu correo y entrar a tu panel; ahí eliges tu contraseña si aún no la tienes.`, "Confirmar mi correo", url),
     `Confirma tu correo de Pidewat: ${url}`);
 }
 

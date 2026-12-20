@@ -12,7 +12,6 @@ const VENTAS = process.env.NEXT_PUBLIC_PIDEWAT_WHATSAPP;
 export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante" }) {
   const alta = plan === "esencial";
   const [r, enviar, pendiente] = useActionState(alta ? crearPrueba : enviarSolicitud, null);
-  const [ver, setVer] = useState(false);
   const [giro, setGiro] = useState("");
   const [local, setLocal] = useState<"sin-mesas" | "con-mesas">("sin-mesas");
   const camposRef = useRef<Record<string, HTMLInputElement | null>>({});
@@ -29,8 +28,8 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
     return (
       <div className="card" role="status" style={{ marginTop: 18 }}>
         <h2 style={{ fontSize: "1.25rem" }}>¡Tu cuenta está lista!</h2>
-        <p>Entra con tu correo y tu contraseña para armar tu menú.</p>
-        <Link className="btn btn-p btn-block" href="/entrar?sig=/panel/menu">Entrar a mi panel</Link>
+        <p>Para entrar, pide un enlace a tu correo y ahí eliges tu contraseña.</p>
+        <Link className="btn btn-p btn-block" href="/recuperar">Mandar enlace a mi correo</Link>
       </div>
     );
   }
@@ -63,26 +62,21 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
         <input ref={(input) => { camposRef.current.negocio = input; }} className="i" name="negocio" required maxLength={80} autoComplete="organization" placeholder="Ej. Tacos El Güero" aria-invalid={Boolean(err("negocio"))} aria-describedby={err("negocio") ? "error-negocio" : undefined} />
         {err("negocio") && <span className="error-campo" id="error-negocio" role="alert">{err("negocio")}</span>}
       </label>
-      <label className="f">Tu nombre
-        <input ref={(input) => { camposRef.current.nombre = input; }} className="i" name="nombre" required maxLength={60} autoComplete="name" placeholder="Ej. Ana López" aria-invalid={Boolean(err("nombre"))} aria-describedby={err("nombre") ? "error-nombre" : undefined} />
-        {err("nombre") && <span className="error-campo" id="error-nombre" role="alert">{err("nombre")}</span>}
-      </label>
+      {!alta && (
+        <label className="f">Tu nombre
+          <input ref={(input) => { camposRef.current.nombre = input; }} className="i" name="nombre" required maxLength={60} autoComplete="name" placeholder="Ej. Ana López" aria-invalid={Boolean(err("nombre"))} aria-describedby={err("nombre") ? "error-nombre" : undefined} />
+          {err("nombre") && <span className="error-campo" id="error-nombre" role="alert">{err("nombre")}</span>}
+        </label>
+      )}
       <label className="f">WhatsApp {alta ? "para pedidos" : "de contacto"} <span className="h">10 dígitos</span>
         <input ref={(input) => { camposRef.current.whatsapp = input; }} className="i" name="whatsapp" required inputMode="tel" autoComplete="tel-national" placeholder="618 123 4567" aria-invalid={Boolean(err("whatsapp"))} aria-describedby={err("whatsapp") ? "error-whatsapp" : undefined} />
         {err("whatsapp") && <span className="error-campo" id="error-whatsapp" role="alert">{err("whatsapp")}</span>}
       </label>
       {alta && (
         <>
-          <label className="f">Correo para entrar
+          <label className="f">Tu correo <span className="h">Para entrar a tu panel</span>
             <input ref={(input) => { camposRef.current.correo = input; }} className="i" name="correo" type="email" placeholder="tu@correo.com" required maxLength={120} autoComplete="email" inputMode="email" aria-invalid={Boolean(err("correo"))} aria-describedby={err("correo") ? "error-correo" : undefined} />
             {err("correo") && <span className="error-campo" id="error-correo" role="alert">{err("correo")}</span>}
-          </label>
-          <label className="f">Contraseña <span className="h">Mínimo 8 caracteres</span>
-            <span className="row" style={{ gap: 8 }}>
-              <input ref={(input) => { camposRef.current.clave = input; }} className="i grow" name="clave" type={ver ? "text" : "password"} required minLength={8} maxLength={72} autoComplete="new-password" aria-invalid={Boolean(err("clave"))} aria-describedby={err("clave") ? "error-clave" : undefined} style={{ minWidth: 0 }} />
-              <button type="button" className="btn btn-sm" onClick={() => setVer(!ver)} aria-pressed={ver}>{ver ? "Ocultar" : "Ver"}</button>
-            </span>
-            {err("clave") && <span className="error-campo" id="error-clave" role="alert">{err("clave")}</span>}
           </label>
         </>
       )}

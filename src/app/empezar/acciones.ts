@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { avisarAlta, correoActivo, correoConfirmar, enlaceAuth } from "@/lib/correo";
 import { ipYHuella, origen } from "@/lib/ip";
 import { pareceRobot } from "@/lib/robots";
@@ -93,16 +93,15 @@ export async function crearPrueba(_: ResultadoSolicitud | null, f: FormData): Pr
   const { ip, huella } = await ipYHuella();
   if (await pareceRobot(f, ip)) return { ok: false, error: "No se pudo crear la cuenta. Intenta otra vez en un momento." };
   const negocio = txt(f, "negocio", 80);
-  const nombre = txt(f, "nombre", 60);
+  const nombre = txt(f, "nombre", 60); // ya no se pide en el alta (Eduardo 20/12: registro en 3 datos)
   const whatsapp = normalizarWhatsapp(txt(f, "whatsapp", 20));
   const correo = txt(f, "correo", 120).toLowerCase();
-  const clave = String(f.get("clave") ?? "");
+  // La contraseña la elige después, dentro del panel. Mientras, la cuenta tiene una al azar que nadie ve.
+  const clave = randomBytes(24).toString("base64url");
   const giro = GIROS.has(txt(f, "giro", 40)) ? txt(f, "giro", 40) : null;
   if (negocio.length < 2) return { ok: false, campo: "negocio", error: "Escribe el nombre de tu negocio." };
-  if (nombre.length < 2) return { ok: false, campo: "nombre", error: "Escribe tu nombre." };
   if (!/^52[0-9]{10}$/.test(whatsapp)) return { ok: false, campo: "whatsapp", error: "Revisa tu WhatsApp: son 10 dígitos." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return { ok: false, campo: "correo", error: "Revisa tu correo." };
-  if (clave.length < 8 || clave.length > 72) return { ok: false, campo: "clave", error: "Tu contraseña debe tener al menos 8 caracteres." };
   if (f.get("privacidad") !== "on") return { ok: false, campo: "privacidad", error: "Necesitamos que aceptes el aviso de privacidad." };
 
   const utm = await leerCampana(f);
@@ -126,8 +125,8 @@ export async function crearPrueba(_: ResultadoSolicitud | null, f: FormData): Pr
   }
 
   const verificar = correoActivo();
-  // eligió su propia contraseña: sin aviso de cambiarla
-  const { data: alta, error: eAlta } = await sb.auth.admin.createUser({ email: correo, password: clave, email_confirm: true, user_metadata: { nombre, clave_cambiada: true, correo_pendiente: verificar } });
+  // sin_clave: el panel le pide elegir su contraseña (AvisoClave) hasta que la ponga
+  const { data: alta, error: eAlta } = await sb.auth.admin.createUser({ email: correo, password: clave, email_confirm: true, user_metadata: { nombre: nombre || null, clave_cambiada: false, sin_clave: true, correo_pendiente: verificar } });
   const userId = alta?.user?.id;
   const errAlta = eAlta?.message;
   if (!userId) {
@@ -153,7 +152,8 @@ export async function crearPrueba(_: ResultadoSolicitud | null, f: FormData): Pr
 
   if (verificar) await mandarConfirmacion(sb, correo, negocio);
   const { error: e3 } = await (await supabaseServidor()).auth.signInWithPassword({ email: correo, password: clave });
-  if (e3) return { ok: true, plan: "esencial", negocio, entrar: true };
+  // Sin sesión no hay forma de entrar con contraseña (no tiene): que entre con el enlace del correo.
+  if (e3) return verificar ? { ok: true, plan: "esencial", negocio, revisaCorreo: correo } : { ok: true, plan: "esencial", negocio, entrar: true };
   redirect("/panel?bienvenida=1");
 }
 

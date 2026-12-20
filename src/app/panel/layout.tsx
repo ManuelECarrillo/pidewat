@@ -29,7 +29,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       </header>
       <main className="wrap-ancho panel-main" style={{ padding: "18px 16px 48px" }}>
         {pedirCorreo && <AvisoCorreo correo={user!.email!} />}
-        {pedirClave && <AvisoClave />}
+        {pedirClave && <AvisoClave nueva={Boolean(user!.user_metadata?.sin_clave)} />}
         {verNovedades && !pedirCorreo && <AvisoNovedades />}
         {children}
       </main>
