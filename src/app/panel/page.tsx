@@ -84,7 +84,7 @@ export default async function Panel() {
         <div className="card">
           <div className="row between" style={{ gap: 8 }}>
             <h3 style={{ margin: 0 }}>Actividad</h3>
-            <Link className="btn btn-sm btn-p" href="/panel/estadisticas">Ver estadísticas</Link>
+            <Link className="btn btn-sm btn-p" href="/panel/estadisticas">Ver reportes</Link>
           </div>
           {[wa7, wa30, num7, num30].includes(null) && <p role="alert">Faltan datos. Intenta recargar.</p>}
           <div className="resumen-pedidos">
