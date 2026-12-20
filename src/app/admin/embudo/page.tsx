@@ -109,9 +109,9 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<{
               <strong>{s.negocio}</strong>
               <span className="pill">{s.estado}{s.plan === "restaurante" ? " · Restaurante" : ""}</span>
             </div>
-            <div className="small muted">{s.nombre} · {[s.giro, s.ciudad].filter(Boolean).join(" · ")} · {fecha(s.creado)}{s.utm?.utm_campaign ? ` · ${s.utm.utm_campaign}` : ""}</div>
+            <div className="small muted">{s.nombre || "Sin nombre"} · {[s.giro, s.ciudad].filter(Boolean).join(" · ")} · {fecha(s.creado)}{s.utm?.utm_campaign ? ` · ${s.utm.utm_campaign}` : ""}</div>
             <div className="row wrap-flex" style={{ marginTop: 8 }}>
-              <a className="btn btn-sm btn-wa" href={`https://wa.me/${s.whatsapp}?text=${encodeURIComponent(`Hola ${s.nombre}, soy de Pidewat. Recibimos tu solicitud de prueba para ${s.negocio}. ¿Me mandas una foto de tu menú para dejarlo listo?`)}`}>WhatsApp</a>
+              <a className="btn btn-sm btn-wa" href={`https://wa.me/${s.whatsapp}?text=${encodeURIComponent(`Hola${s.nombre ? ` ${s.nombre}` : ""}, soy de Pidewat. Recibimos tu solicitud de prueba para ${s.negocio}. ¿Me mandas una foto de tu menú para dejarlo listo?`)}`}>WhatsApp</a>
               {s.estado === "nueva" && <form action={cambiarSolicitud}><input type="hidden" name="id" value={s.id} /><input type="hidden" name="estado" value="contactada" /><BotonEnviar className="btn btn-sm">Ya le escribí</BotonEnviar></form>}
               {s.estado !== "prueba" && (
                 <form action={cambiarSolicitud} className="row">

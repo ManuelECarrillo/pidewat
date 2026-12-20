@@ -43,7 +43,7 @@ export async function guardarClaveNueva(_: Res | null, f: FormData): Promise<Res
   const sb = await supabaseServidor();
   const { data } = await sb.auth.getUser();
   if (!data.user) return { ok: false, error: "El enlace venció. Pide otro desde «Olvidé mi contraseña»." };
-  const { error } = await sb.auth.updateUser({ password: clave, data: { clave_cambiada: true } });
+  const { error } = await sb.auth.updateUser({ password: clave, data: { clave_cambiada: true, sin_clave: false } });
   if (error) return { ok: false, error: /same|different/i.test(error.message) ? "Usa una contraseña distinta a la anterior." : "No se pudo guardar. Intenta otra vez." };
   return { ok: true };
 }
