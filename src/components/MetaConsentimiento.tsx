@@ -91,7 +91,7 @@ export default function MetaConsentimiento() {
   return (
     <aside className="aviso-cookies" aria-label="Preferencias de cookies" onKeyDown={e => { if (e.key === "Escape") decidir("rechazar"); }}>
       <button className="cerrar-aviso" aria-label="Cerrar sin aceptar" onClick={() => decidir("rechazar")}>×</button>
-      <span>¿Nos permites medir anuncios con Meta? Al cerrar, se rechaza. <a href="/privacidad">Privacidad</a></span>
+      <span>¿Usamos cookies de Meta para medir anuncios? <a href="/privacidad">Privacidad</a></span>
       <div>
         <button onClick={() => decidir("rechazar")}>Rechazar</button>
         <button onClick={() => decidir("aceptar")}>Aceptar</button>

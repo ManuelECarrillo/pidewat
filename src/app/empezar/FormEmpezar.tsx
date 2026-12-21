@@ -74,14 +74,14 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
       </label>
       {alta && (
         <>
-          <label className="f">Tu correo <span className="h">Para entrar a tu panel</span>
+          <label className="f">Tu correo <span className="h">Solo para entrar a tu panel. No mandamos publicidad.</span>
             <input ref={(input) => { camposRef.current.correo = input; }} className="i" name="correo" type="email" placeholder="tu@correo.com" required maxLength={120} autoComplete="email" inputMode="email" aria-invalid={Boolean(err("correo"))} aria-describedby={err("correo") ? "error-correo" : undefined} />
             {err("correo") && <span className="error-campo" id="error-correo" role="alert">{err("correo")}</span>}
           </label>
         </>
       )}
       <details className="personalizar">
-        <summary>{local === "sin-mesas" ? "Solo para recoger" : "Para recoger y en mesa"} · Cambiar</summary>
+        <summary>{local === "sin-mesas" ? "Para recoger" : "Para recoger y en mesa"} · domicilio lo activas en tu panel · Cambiar</summary>
       <div className="f">¿Cómo recibes pedidos?</div>
       <div className="f">
         <div className="chips chips-atencion" role="group" aria-label="Cómo atiendes">
@@ -95,6 +95,7 @@ export default function FormEmpezar({ plan }: { plan: "esencial" | "restaurante"
           </button>
         </div>
       </div>
+      <p className="small" style={{ margin: "-4px 0 12px" }}>¿Haces envíos? Ya en tu panel activas el envío a domicilio con tu costo de envío.</p>
       <div className="f">¿Qué vendes? <span className="h">Opcional</span>
         <div className="chips" role="group" aria-label="Tipo de negocio">
           {GIROS.map((g) => (

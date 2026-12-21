@@ -517,3 +517,38 @@
   .telefonoMini .telefonoPantalla { border-radius:11px; }
   .telefonoMini .telefonoBisel { padding:3px; border-radius:14px; }
 }
+
+/* 2026-12-21 · Portada según la simulación de 60 dueños */
+.heroPregunta { display:inline-block; background:#fff3d6; color:#7a4a00; border:1px solid #f3d792; border-radius:14px; padding:8px 14px; font-weight:650; font-size:clamp(.86rem,1.2vw,1rem); line-height:1.35; margin-bottom:22px; max-width:30em; text-wrap:balance; }
+.heroPrueba { display:flex; align-items:center; gap:8px; margin-top:16px; font-size:.86rem; color:#21473a; font-weight:600; }
+.heroPrueba svg { flex:none; color:var(--verde); }
+.dudas { background:var(--crema-2); padding:22px 0; border-block:1px solid var(--linea); }
+.dudasGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.duda { display:grid; gap:3px; background:#fff; border-radius:14px; padding:12px 14px; font-size:.86rem; line-height:1.4; color:var(--gris); }
+.duda strong { color:var(--tinta); font-size:.92rem; }
+.duda a { color:var(--verde-osc); overflow-wrap:anywhere; }
+.tablaScroll { overflow-x:auto; margin-top:30px; }
+.compara { width:100%; border-collapse:separate; border-spacing:0; font-size:.92rem; background:#fff; border-radius:var(--radio); overflow:hidden; box-shadow:var(--sombra); }
+.compara th, .compara td { padding:12px 10px; border-bottom:1px solid var(--linea); text-align:center; }
+.compara thead th { font-size:.8rem; color:var(--gris); font-weight:700; }
+.compara thead th:last-child { color:#fff; background:var(--verde); }
+.compara tbody th { text-align:left; font-weight:600; }
+.compara td { color:#a3412a; font-weight:700; }
+.compara td[data-si] { color:var(--verde-osc); }
+.compara td:last-child { background:var(--verde-claro); }
+.compara tr:last-child > * { border-bottom:0; }
+.precioContexto { margin:10px 0 4px; font-size:.92rem; color:#21473a; font-weight:600; }
+@media(max-width:900px) {
+  .heroPregunta { margin-inline:auto; margin-bottom:16px; }
+  .heroPrueba { justify-content:center; text-align:left; font-size:.8rem; }
+  .dudasGrid { grid-template-columns:1fr 1fr; gap:8px; }
+  .duda { padding:10px 11px; font-size:.8rem; }
+  .duda strong { font-size:.84rem; }
+  .compara { font-size:.8rem; }
+  .compara th, .compara td { padding:10px 6px; }
+}
+.heroTexto { min-width:0; max-width:100%; }
+.duda { align-content:start; }
+@media(max-width:900px) { .heroTitulo { font-size:min(10vw,4.3rem); } }
+.heroVideo { display:inline-flex; align-items:center; gap:7px; margin-top:14px; font-weight:650; font-size:.92rem; color:var(--verde-osc); }
+@media(max-width:900px) { .heroVideo { font-size:.86rem; } }
