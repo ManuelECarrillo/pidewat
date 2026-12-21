@@ -21,16 +21,16 @@ export function BotonProbar({
   href, origen, className, children,
 }: { href: string; origen: Origen; className?: string; children: ReactNode }) {
   return (
-    <a href={href} className={className} onClick={() => medir("probar_click", { detalle: origen })}>
+    <a data-ms-cta={origen === "hero" ? "" : undefined} href={href} className={className} onClick={() => medir("probar_click", { detalle: origen })}>
       {children}
     </a>
   );
 }
 
 // "Ver cómo funciona": baja a la demo y lo cuenta
-export function BotonVerDemo({ className, children }: { className?: string; children: ReactNode }) {
+export function BotonVerDemo({ className, children, preparar }: { className?: string; children: ReactNode; preparar?: () => void }) {
   return (
-    <a href="#demo" className={className} onClick={() => medir("ver_demo")}>
+    <a href="#demo" className={className} onClick={() => { preparar?.(); medir("ver_demo"); }}>
       {children}
     </a>
   );

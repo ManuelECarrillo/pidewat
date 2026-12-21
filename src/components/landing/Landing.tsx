@@ -2,8 +2,11 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { PLANES, DIAS_PRUEBA } from "@/lib/planes";
 import { dinero, siteUrl } from "@/lib/formato";
-import { BotonProbar, BotonVerDemo, MedirVisita } from "./Medicion";
+import { BotonProbar, MedirVisita } from "./Medicion";
 import { BurbujaWhatsapp, Captura, MenuMini, Telefono } from "./Mockups";
+import Lectura from "./Lectura";
+import { PedidoEjemplo } from "./PedidoEjemplo";
+import Portada from "./Portada";
 import CtaMovil from "./CtaMovil";
 import DemoSeccion from "./DemoSeccion";
 import VideoLargo from "./VideoLargo";
@@ -31,9 +34,9 @@ const INCLUYE_ESENCIAL = [
 ];
 // Capturas tomadas del menú de demostración real (/demo), no de un diseño
 const CAPTURAS = [
-  { src: "/landing/captura-menu.png", alt: "Menú digital de un negocio de antojitos en Pidewat", pie: "Tu menú, con tus categorías y precios" },
-  { src: "/landing/captura-extras.png", alt: "Ficha de un platillo con extras y opción para quitar ingredientes", pie: "Extras y «sin cebolla» en un toque" },
-  { src: "/landing/captura-carrito.png", alt: "Carrito con el total del pedido listo para enviar por WhatsApp", pie: "El total listo antes de enviar" },
+  { src: "/landing/captura-menu.webp", alt: "Menú digital de un negocio de antojitos en Pidewat", pie: "Tu menú, con tus categorías y precios" },
+  { src: "/landing/captura-extras.webp", alt: "Ficha de un platillo con extras y opción para quitar ingredientes", pie: "Extras y «sin cebolla» en un toque" },
+  { src: "/landing/captura-carrito.webp", alt: "Carrito con el total del pedido listo para enviar por WhatsApp", pie: "El total listo antes de enviar" },
 ];
 
 const PREGUNTAS = [
@@ -43,7 +46,7 @@ const PREGUNTAS = [
   { p: "¿Pidewat cobra comisión por pedido?", r: "No. Solo pagas tu mensualidad, vendas lo que vendas." },
   ...(FOTO ? [{ p: "¿Tengo que escribir todo mi menú?", r: "No. Le tomas foto a tu menú impreso, a tu pizarrón o a una hoja escrita a mano, o subes una que ya tengas en tu galería, y la app pasa tus platillos y precios. Antes de guardar los revisas y corriges lo que haga falta. En la prueba gratis puedes cargar 1 foto y con tu plan, 4 al mes." }] : []),
   { p: "¿Puedo cambiar precios y productos?", r: "Sí, desde tu panel en el celular: precios, fotos, horario y marcar productos como agotados." },
-  { p: `¿Qué pasa después de los ${DIAS_PRUEBA} días?`, r: "Te avisamos antes. Si quieres seguir, activas tu mensualidad con Mercado Pago; nunca se cobra nada sin que tú lo autorices. Si no, tu menú se pausa y no pagas nada." },
+  { p: `¿Qué pasa después de los ${DIAS_PRUEBA} días?`, r: "Te avisamos antes. Si quieres seguir, activas tu mensualidad con Mercado Pago. Nunca se cobra nada sin que tú lo autorices. Si no, tu menú se pausa y no pagas nada." },
   { p: "¿Cómo cancelo?", r: "Desde tu panel, cuando quieras. No hay plazos forzosos." },
   { p: "¿Necesito una computadora?", r: "No. Todo se maneja desde el celular." },
 ];
@@ -53,12 +56,16 @@ export default async function Landing() {
   const qr = await QRCode.toString(siteUrl() + "/demo", { type: "svg", margin: 0, color: { dark: "#1d1b19", light: "#ffffff" } });
 
   return (
-    <div className={s.lp}>
+    <div className={s.lp} data-motion-sites="2.2">
       <MedirVisita />
 
       <header className={s.barra}>
         <div className={s.contenedor}>
-          <Link href="/" className={s.marca} aria-label="Pidewat beta, inicio">Pide<span>wat</span><small className={s.beta}>beta</small></Link>
+          <Link href="/" className={s.marca} aria-label="Pidewat beta, inicio">
+              <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+                <path fill="#116847" d="M2 15C2 6 8 2 18 2s16 5 16 14-6 15-16 15q-3 0-6-1l-9 4 2-9q-3-3-3-10"/>
+                <path stroke="white" fill="none" strokeWidth="2" strokeLinecap="round" d="M10 9v5q0 3 4 3t4-3V9m-4 0v16m10 0V9q-4 4-3 10h3"/>
+              </svg>Pide<span>wat</span><small className={s.beta}>beta</small></Link>
           <nav className={s.navLinks} aria-label="Secciones">
             <a href="#video">Video</a>
             <a href="#como-funciona">Cómo funciona</a>
@@ -73,65 +80,45 @@ export default async function Landing() {
         </div>
       </header>
 
+      <PedidoEjemplo>
       <main>
         {/* 1 · Hero */}
         <section id="inicio" className={s.hero}>
           <div className={`${s.contenedor} ${s.heroGrid}`}>
             <div className={s.heroTexto}>
-              <p className={s.etiqueta}>Para puestos, taquerías y fondas</p>
-              <h1 className={s.heroTitulo}>Pedidos completos en tu <em>WhatsApp</em></h1>
+              <p className={s.etiqueta}>
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 11v10h16V11M2 8l2-5h16l2 5v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0zM7 9l1-6m4 6V3m5 6-1-6M8 21v-6h5v6"/>
+                </svg>Para negocios de comida
+              </p>
+              <h1 className={s.heroTitulo}>
+                Tu menú digital.<br />Tus pedidos por<br />
+                <em>WhatsApp<svg viewBox="0 0 380 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffb82d" d="M1 14C60-2 268-7 378 12Q380 16 374 16C248 7 112 9 5 19Q-1 19 1 14"/></svg></em>
+              </h1>
               <p className={s.heroSub}>
-                Comparte tu menú con un enlace o QR. Tu cliente elige platillos y extras. Tú recibes un solo mensaje con todo el pedido y el total.
+                {FOTO ? "Toma una foto de tu menú o súbela desde tu galería. Revisa los precios y comparte tu enlace o QR." : "Comparte tu menú con un enlace o QR. Tu cliente elige los platillos y los extras."} Recibe todo el pedido en un solo mensaje, con el total listo.
               </p>
               <div className={s.heroCtas}>
-                <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar GRATIS</BotonProbar>
-                <BotonVerDemo className={s.botonSecundario}>Probar un pedido ↓</BotonVerDemo>
+                <BotonProbar href={ESENCIAL} origen="hero" className={s.botonPrincipal}>Probar GRATIS
+                  <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                </BotonProbar>
+                <a href="#video" className={s.botonSecundario}>
+                  <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.8" fill="none"/><path fill="currentColor" d="M10 7.4v9.2l7-4.6z"/></svg>
+                  Ver video · 1:14
+                </a>
               </div>
-              <a href="#video" className={s.heroVideoLink}><span aria-hidden="true">▶</span> Mira cómo funciona en 1 minuto</a>
-              {FOTO && (
-                <p className={s.heroFoto}>
-                  <IconoCamara />
-                  <span><strong>¿Ya tienes menú impreso?</strong> Tómale una foto o sube una de tu galería, y tus platillos y precios se cargan solos.</span>
-                </p>
-              )}
               <ul className={s.heroGarantias}>
-                <li>Sin tarjeta</li>
-                <li>Sin comisión por pedido</li>
-                <li>Después de la prueba, {dinero(PLANES.base.mensual)} MXN al mes</li>
+                <li>{DIAS_PRUEBA} días sin tarjeta</li><li>Sin comisión por pedido</li>
+                <li>Después, {dinero(PLANES.base.mensual)} MXN al mes si decides continuar.</li>
               </ul>
             </div>
-            <div className={s.heroVisual}>
-              <Telefono className={s.telefonoHero} etiqueta="Menú digital de una hamburguesería en Pidewat">
-                <MenuMini />
-              </Telefono>
-              <div className={s.heroBurbuja}>
-                <span className={s.heroBurbujaEtiqueta}>Así te llega</span>
-                <BurbujaWhatsapp />
-              </div>
-            </div>
+            <Portada />
           </div>
         </section>
 
-        {/* Video de 1 minuto: todo Pidewat explicado de punta a punta */}
-        <section id="video" className={`${s.seccion} ${s.seccionCrema}`} aria-labelledby="t-video">
-          <div className={`${s.contenedor} ${s.videoGrid}`}>
-            <Revelar className={s.videoTexto}>
-              <p className={s.numero}>Video · 1 minuto</p>
-              <h2 id="t-video" className={s.titulo}>Mira cómo funciona en un minuto</h2>
-              <p className={s.bajada}>De la libreta al pedido completo en tu WhatsApp, paso por paso.</p>
-            </Revelar>
-            <VideoLargo />
-            <div className={s.videoDetalle}>
-              <ul className={s.videoLista}>
-                {FOTO && <li>Cargas tu menú con una foto</li>}
-                <li>Compartes tu link o tu QR</li>
-                <li>Tu cliente elige, agrega extras o quita ingredientes</li>
-                <li>Ves cada pedido: nuevo, preparando y listo</li>
-                <li>Sin comisiones por pedido</li>
-              </ul>
-              <BotonProbar href={ESENCIAL} origen="video" className={`${s.botonPrincipal} ${s.videoBoton}`}>Probar GRATIS</BotonProbar>
-            </div>
-          </div>
+        {/* Índice interactivo del video original de Pidewat. */}
+        <section id="video" className={`${s.seccion} ${s.cine}`} aria-labelledby="t-video">
+          <VideoLargo conFoto={FOTO} />
         </section>
 
         {/* Demo interactiva: la evidencia aparece antes que la explicación. */}
@@ -139,9 +126,10 @@ export default async function Landing() {
           <div className={s.contenedor}>
             <Revelar>
               <p className={`${s.numero} ${s.numeroClaro}`}>01 · Pruébalo tú</p>
-              <h2 id="t-demo" className={s.titulo}>Haz un pedido como lo haría tu cliente</h2>
-              <p className={s.bajada}>Elige una hamburguesa, agrégale extras y toca «Pedir». Al final ves el mensaje exacto que le llega al negocio.</p>
+              <h2 id="t-demo" className={s.titulo}>Pide como si fueras tu cliente</h2>
+              <p className={s.bajada}>Personaliza tu pedido y toca «Pedir por WhatsApp». Verás el mensaje que recibiría el negocio.</p>
             </Revelar>
+            <noscript>Activa JavaScript para la demo o consulta las capturas más abajo.</noscript>
             <DemoSeccion />
           </div>
         </section>
@@ -156,9 +144,11 @@ export default async function Landing() {
             <div className={s.galeria}>
               {CAPTURAS.map((c, i) => (
                 <Revelar key={c.src} retraso={i * 90} className={s.galeriaItem}>
-                  <Telefono className={s.telefonoMini} etiqueta={c.alt}>
-                    <Captura src={c.src} alt={c.alt} ancho={780} alto={1688} />
-                  </Telefono>
+                  <a href={c.src} aria-label={`Ampliar captura. ${c.alt}`}>
+                    <Telefono className={s.telefonoMini} etiqueta={c.alt}>
+                      <Captura src={c.src} alt={c.alt} ancho={780} alto={1688} />
+                    </Telefono>
+                  </a>
                   <p>{c.pie}</p>
                 </Revelar>
               ))}
@@ -171,22 +161,22 @@ export default async function Landing() {
           <div className={s.contenedor}>
             <Revelar>
               <p className={s.numero}>02 · Cómo funciona</p>
-              <h2 id="t-como" className={s.titulo}>Empiezas en tres pasos</h2>
+              <h2 id="t-como" className={s.titulo}>De tu cocina a WhatsApp en tres pasos</h2>
             </Revelar>
             <ol className={s.pasos}>
               <Revelar como="li" className={s.paso}>
+                {FOTO ? <Lectura /> : (
                   <div className={s.pasoVisual} aria-hidden="true">
-                    <div className={s.papel}>
-                      <span>MENÚ</span><i /><i /><i /><i />
-                    </div>
-                    <span className={FOTO ? `${s.pasoFlecha} ${s.pasoCamara}` : s.pasoFlecha}>{FOTO ? <IconoCamara /> : "→"}</span>
+                    <div className={s.papel}><span>MENÚ</span><i /><i /><i /><i /></div>
+                    <span className={s.pasoFlecha}>→</span>
                     <div className={s.mini}><MenuMini conCarrito={false} /></div>
                   </div>
+                )}
                   <span className={s.pasoNum}>1</span>
                   {FOTO ? (
                     <>
                       <h3>Le tomas foto a tu menú</h3>
-                      <p>Tómala en el momento o súbela de tu galería: menú impreso, pizarrón u hoja escrita a mano. La app lee tus platillos y precios, tú los revisas y listo. También puedes escribirlos uno por uno.</p>
+                      <p>Toma una foto del menú o súbela desde la galería. Revisa los platillos y precios antes de guardarlos. También puedes escribirlos a mano.</p>
                     </>
                   ) : (
                     <>
@@ -250,7 +240,7 @@ export default async function Landing() {
           <div className={`${s.contenedor} ${s.contenedorAngosto}`}>
             <Revelar>
               <p className={s.numero}>04 · Preguntas</p>
-              <h2 id="t-preguntas" className={s.titulo}>Lo que nos preguntan antes de empezar</h2>
+              <h2 id="t-preguntas" className={s.titulo}>Preguntas frecuentes</h2>
             </Revelar>
             <div className={s.faq}>
               {PREGUNTAS.map((q) => (
@@ -265,12 +255,13 @@ export default async function Landing() {
 
         <section id="cta-final" className={s.final} aria-labelledby="t-final">
           <div className={`${s.contenedor} ${s.finalInterior}`}>
-            <h2 id="t-final" className={s.finalTitulo}>Tu menú puede empezar a trabajar por ti</h2>
+            <h2 id="t-final" className={s.finalTitulo}>Crea tu menú y recibe tu primer pedido</h2>
             <BotonProbar href={ESENCIAL} origen="final" className={s.botonBlanco}>Probar GRATIS</BotonProbar>
             <p className={s.finalCondiciones}>{DIAS_PRUEBA} días gratis · Sin tarjeta · Sin comisión por pedido · Cancelas cuando quieras</p>
           </div>
         </section>
       </main>
+      </PedidoEjemplo>
 
       <footer className={s.pie}>
         <div className={s.contenedor}>
@@ -282,14 +273,5 @@ export default async function Landing() {
       </footer>
       <CtaMovil href={ESENCIAL}>Probar GRATIS</CtaMovil>
     </div>
-  );
-}
-
-function IconoCamara() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-      <path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4V8Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
   );
 }

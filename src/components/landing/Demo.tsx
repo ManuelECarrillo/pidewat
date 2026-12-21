@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { extraDe, faltaEnSeleccion, limpiarOpciones, textoSeleccion, type GrupoOpciones, type Seleccion } from "@/lib/opciones";
 import { mensajePedido, totalPedido, type LineaPedido } from "@/lib/whatsapp";
 import { dinero } from "@/lib/formato";
 import { medir } from "@/lib/medicion";
 import { textoWhatsapp } from "./formatoWa";
-import IlustracionPlato from "@/components/IlustracionPlato";
+import Image from "next/image";
+import { usePedidoEjemplo } from "./PedidoEjemplo";
+import { CARTA } from "./ejemplo";
 import s from "./Landing.module.css";
 
 // Demo 100 % en el navegador con un negocio ficticio. No usa red, ni Supabase, ni abre WhatsApp:
@@ -19,10 +21,10 @@ const EXTRAS_HAMBURGUESA = { nombre: "Extras", tipo: "varias", max: 3, opciones:
 
 // limpiarOpciones valida todo igual que con un negocio real
 const PRODUCTOS: ProductoDemo[] = [
-  { id: "clasica", cat: "Hamburguesas", nombre: "Hamburguesa clásica", desc: "Carne a la plancha, lechuga, jitomate y cebolla.", precio: 95, quitar: ["Cebolla", "Jitomate", "Mostaza"], grupos: limpiarOpciones([TAMANO_HAMBURGUESA, EXTRAS_HAMBURGUESA]) },
+  { ...CARTA.clasica, cat: "Hamburguesas", quitar: ["Cebolla", "Jitomate", "Mostaza"], grupos: limpiarOpciones([TAMANO_HAMBURGUESA, EXTRAS_HAMBURGUESA]) },
   { id: "bbq", cat: "Hamburguesas", nombre: "Hamburguesa BBQ", desc: "Salsa BBQ y aros de cebolla.", precio: 115, quitar: ["Aros de cebolla"], grupos: limpiarOpciones([TAMANO_HAMBURGUESA, EXTRAS_HAMBURGUESA]) },
-  { id: "hotdog", cat: "Hot dogs", nombre: "Hot dog jumbo", desc: "Salchicha jumbo con todo.", precio: 45, quitar: ["Mayonesa", "Cátsup", "Mostaza"], grupos: limpiarOpciones([{ nombre: "Extras", tipo: "varias", max: 2, opciones: [{ nombre: "Tocino", precio: 12 }, { nombre: "Queso", precio: 8 }] }]) },
-  { id: "papas", cat: "Papas", nombre: "Papas a la francesa", desc: "Recién hechas.", precio: 40, quitar: [], grupos: limpiarOpciones([{ nombre: "Tamaño", tipo: "una", opciones: [{ nombre: "Chicas", precio: 0 }, { nombre: "Grandes", precio: 20 }] }]) },
+  { ...CARTA.hotdog, cat: "Hot dogs", quitar: ["Mayonesa", "Cátsup", "Mostaza"], grupos: limpiarOpciones([{ nombre: "Extras", tipo: "varias", max: 2, opciones: [{ nombre: "Tocino", precio: 12 }, { nombre: "Queso", precio: 8 }] }]) },
+  { ...CARTA.papas, cat: "Papas", quitar: [], grupos: limpiarOpciones([{ nombre: "Tamaño", tipo: "una", opciones: [{ nombre: "Chicas", precio: 0 }, { nombre: "Grandes", precio: 20 }] }]) },
   { id: "refresco", cat: "Bebidas", nombre: "Refresco 600 ml", desc: "Bien frío.", precio: 25, quitar: [], grupos: limpiarOpciones([{ nombre: "Sabor", tipo: "una", opciones: [{ nombre: "Cola", precio: 0 }, { nombre: "Naranja", precio: 0 }, { nombre: "Manzana", precio: 0 }] }]) },
 ];
 const CATEGORIAS = ["Todo", ...Array.from(new Set(PRODUCTOS.map((p) => p.cat)))];
@@ -40,7 +42,7 @@ const notaDe = (f: { p: ProductoDemo; sel: Seleccion; sin: string[] }) => {
   return [textoSeleccion(f.p.grupos, f.sel), sin].filter(Boolean).join(" · ");
 };
 
-export const PASOS_DEMO = ["Abre el menú", "Elige una hamburguesa", "Agrega tamaño y extras", "Elige la cantidad", "Toca «Pedir»", "Te llega ordenado a WhatsApp"];
+export const PASOS_DEMO = ["Abre el menú", "Elige un platillo", "Agrega tamaño y extras", "Elige la cantidad", "Toca «Pedir»", "Te llega ordenado a WhatsApp"];
 
 export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
   const [vista, setVista] = useState<Vista>("menu");
@@ -50,6 +52,30 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
   const [carrito, setCarrito] = useState<Linea[]>([]);
   const [tipo, setTipo] = useState<"mesa" | "recoger">("recoger");
   const [nombre, setNombre] = useState("");
+
+  // Recibir la selección no agrega productos ni envía nada. La persona confirma en la ficha.
+  const { muestra } = usePedidoEjemplo();
+  const terminado = useRef(false);
+  useEffect(() => {
+    if (!muestra) return;
+    const p = PRODUCTOS.find(x => x.id === muestra.id);
+    if (!p) return;
+    if (terminado.current) {
+      setCarrito([]); setNombre(""); setTipo("recoger"); setCat("Todo");
+      terminado.current = false;
+    }
+    const f = nuevaFicha(p);
+    f.n = muestra.cantidad;
+    if (muestra.sin && p.quitar.includes(muestra.sin)) f.sin = [muestra.sin];
+    f.sel = p.grupos.map(g => {
+      const indice = g.opciones.findIndex(o => o.nombre === muestra.opcion);
+      return indice < 0 ? [] : [indice];
+    });
+    setFicha(f);
+    setVista("ficha");
+    setError("");
+    onPaso?.(2);
+  }, [muestra, onPaso]);
 
   // Cuenta la primera vez que alguien toca la demo (una vez por visita)
   const tocar = () => medir("demo_interaccion", { unaVez: true });
@@ -64,7 +90,11 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
     nombreCliente: nombre.trim() || undefined, link: "pidewat.com/demo",
   });
 
-  const ir = (v: Vista, paso: number) => { setVista(v); onPaso?.(paso); };
+  const ir = (v: Vista, paso: number) => {
+    terminado.current = v === "whatsapp";
+    setVista(v);
+    onPaso?.(paso);
+  };
 
   function abrir(p: ProductoDemo) {
     tocar(); setError(""); setFicha(nuevaFicha(p)); ir("ficha", 2);
@@ -132,7 +162,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
             {visibles.map((p) => (
               <li key={p.id}>
                 <button type="button" className={s.dPlato} onClick={() => abrir(p)}>
-                  <span className={s.appFoto}><IlustracionPlato nombre={p.nombre} /></span>
+                  <span className={s.appFoto}><Image unoptimized src={`/landing/${p.id}${p.id === "clasica" ? "" : "-mini"}.webp`} width={50} height={50} alt="" /></span>
                         <span className={s.appPlatoTexto}>
                     <strong>{p.nombre}</strong>
                     <small>{p.desc}</small>
@@ -155,7 +185,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
       {vista === "ficha" && ficha && (
         <div className={s.dPantalla}>
           <button type="button" className={s.dVolver} onClick={() => { setFicha(null); ir("menu", 1); }}>← Menú</button>
-          <div className={s.dFichaFoto}><IlustracionPlato nombre={ficha.p.nombre} /></div>
+          <div className={s.dFichaFoto}><Image unoptimized src={`/landing/${ficha.p.id}.webp`} width={380} height={220} alt="" /></div>
           <h4 className={s.dFichaNombre}>{ficha.p.nombre}</h4>
           <p className={s.dFichaDesc}>{ficha.p.desc}</p>
 

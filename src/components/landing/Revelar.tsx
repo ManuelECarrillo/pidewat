@@ -16,6 +16,8 @@ export default function Revelar({
 
   useEffect(() => {
     const el = ref.current;
+    const ahorro = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (ahorro || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!el || typeof IntersectionObserver === "undefined") return;
     if (el.getBoundingClientRect().top < window.innerHeight) return; // ya se ve: no se anima
     setOculto(true);

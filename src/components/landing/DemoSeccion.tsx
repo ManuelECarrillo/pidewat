@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Demo, { PASOS_DEMO } from "./Demo";
 import { Telefono } from "./Mockups";
 import s from "./Landing.module.css";
@@ -8,6 +8,7 @@ import s from "./Landing.module.css";
 // La demo dentro de un celular, con la lista de pasos al lado que se ilumina según avanza
 export default function DemoSeccion() {
   const [paso, setPaso] = useState(0);
+  const avanzar = useCallback((p: number) => setPaso(p), []);
   return (
     <div className={s.demoGrid}>
       <ol className={s.demoPasos}>
@@ -20,7 +21,7 @@ export default function DemoSeccion() {
       <div className={s.demoTelefono}>
         <p className={s.demoAviso}>Demo con un negocio ficticio. No se envía ningún pedido real.</p>
         <Telefono className={s.telefonoDemo} etiqueta="Demostración interactiva del menú de Pidewat" interactivo>
-          <Demo onPaso={(p) => setPaso((a) => (p === 0 ? 0 : Math.max(a, p)))} />
+          <Demo onPaso={avanzar} />
         </Telefono>
       </div>
     </div>
