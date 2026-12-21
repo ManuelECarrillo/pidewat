@@ -23,7 +23,8 @@ export async function GET() {
   const pendientes = new Date(Date.now() - 3 * 86_400_000).toISOString();
   const consulta = (cols: string) => sb.from("orders").select(cols)
     .eq("business_id", negocio.id).or(`created_at.gte.${desde},and(estado.in.(nuevo,preparando),created_at.gte.${pendientes})`).order("created_at", { ascending: false }).limit(200);
-  let { data, error } = await consulta(`${COLUMNAS}, origen`);
+  let { data, error } = await consulta(`${COLUMNAS}, origen, hechos`);
+  if (error) ({ data, error } = await consulta(`${COLUMNAS}, origen`)); // aún sin la columna hechos (migración 2026-12-21)
   if (error) ({ data, error } = await consulta(COLUMNAS)); // aún sin la columna origen (migración 2026-12-02)
   if (error || !data) return NextResponse.json({ ok: false }, { status: 503 });
   // Se piden los 200 más nuevos (si hubiera más, nunca se esconden los recientes) y se entregan del más viejo al más nuevo
@@ -34,6 +35,16 @@ export async function POST(req: Request) {
   const { sb, negocio } = await negocioDelDueno();
   if (!negocio) return NextResponse.json({ ok: false }, { status: 403 });
   const b = await req.json().catch(() => ({}));
+  // Checklist: marcar o desmarcar un renglón del pedido. La función de la base lo hace sin pisar lo que
+  // marcó otro celular al mismo tiempo, y con RLS solo toca pedidos de este dueño.
+  if (b.renglon !== undefined) {
+    const renglon = Number(b.renglon);
+    if (!UUID.test(String(b.id)) || !Number.isInteger(renglon) || renglon < 0 || renglon > 200 || typeof b.hecho !== "boolean") return NextResponse.json({ ok: false }, { status: 400 });
+    const { data, error } = await sb.rpc("marcar_renglon", { orden: b.id, renglon, hecho: b.hecho });
+    const fila = Array.isArray(data) ? data[0] : null;
+    if (error || !fila) return NextResponse.json({ ok: false }, { status: error ? 503 : 409 });
+    return NextResponse.json({ ok: true, hechos: fila.marcados, estado: fila.estado_actual });
+  }
   if (!UUID.test(String(b.id)) || !ESTADOS.has(String(b.estado))) return NextResponse.json({ ok: false }, { status: 400 });
   const { error, count } = await sb.from("orders").update({ estado: b.estado, updated_at: new Date().toISOString() }, { count: "exact" }).eq("id", b.id).eq("business_id", negocio.id);
   return NextResponse.json({ ok: !error && count === 1 });
