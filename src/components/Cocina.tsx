@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { dinero } from "@/lib/formato";
 
 type Linea = { nombre: string; cantidad: number; precio: number; nota?: string };
-type Orden = { id: string; numero: number; origen?: string | null; tipo?: string | null; mesa: string | null; nombre: string | null; notas: string | null; items: Linea[]; total: number; estado: string; created_at: string };
+type Orden = { id: string; numero: number; origen?: string | null; tipo?: string | null; mesa: string | null; nombre: string | null; notas: string | null; items: Linea[]; total: number; estado: string; created_at: string; hechos?: number[] | null };
 type Vista = "cocina" | "listos" | "todos";
 
 const SIGUIENTE: Record<string, { estado: string; texto: string } | undefined> = {
@@ -31,7 +31,7 @@ const destino = (o: Orden) => (o.tipo === "domicilio" ? "A domicilio" : o.tipo =
 
 // Pantalla de pedidos del negocio: pregunta cada 4 segundos si hay pedidos nuevos y suena cuando llegan.
 // `registrado` = número del pedido que el dueño acaba de anotar en «Tomar pedido».
-export default function Cocina({ registrado }: { registrado?: number }) {
+export default function Cocina({ registrado, avisos }: { registrado?: number; avisos?: ReactNode }) {
   const [ordenes, setOrdenes] = useState<Orden[] | null>(null);
   const [vista, setVista] = useState<Vista>("cocina");
   const [sonido, setSonido] = useState(false);
@@ -43,7 +43,21 @@ export default function Cocina({ registrado }: { registrado?: number }) {
   const vistos = useRef<Set<string> | null>(null);
   const sonidoRef = useRef(false);
   const moviendo = useRef(new Set<string>());
+  // Renglones que se están guardando ahora mismo: mientras tanto, lo que llega del servidor no los pisa
+  const marcando = useRef(new Map<string, boolean>());
   sonidoRef.current = sonido;
+
+  const conMarcasPendientes = (o: Orden): Orden => {
+    if (!Array.isArray(o.hechos) || !marcando.current.size) return o;
+    let hechos = o.hechos;
+    marcando.current.forEach((hecho, llave) => {
+      const [id, r] = llave.split(":");
+      if (id !== o.id) return;
+      const i = Number(r);
+      hechos = hecho ? (hechos.includes(i) ? hechos : [...hechos, i]) : hechos.filter((x) => x !== i);
+    });
+    return { ...o, hechos };
+  };
 
   const cargar = useCallback(async () => {
     try {
@@ -54,7 +68,7 @@ export default function Cocina({ registrado }: { registrado?: number }) {
       const nuevos = lista.filter((o) => o.estado === "nuevo" && vistos.current && !vistos.current.has(o.id));
       if (nuevos.length && sonidoRef.current) pitido();
       vistos.current = new Set(lista.map((o) => o.id));
-      setOrdenes(lista);
+      setOrdenes(lista.map((o) => conMarcasPendientes(o)));
       setSinRed(false);
     } catch { setSinRed(true); }
   }, []);
@@ -115,6 +129,36 @@ export default function Cocina({ registrado }: { registrado?: number }) {
     }
   }
 
+  // Checklist del pedido: tocar un platillo lo marca como hecho (o lo desmarca). Se ve igual en todos los
+  // celulares del negocio. Si el pedido era nuevo, al marcar el primero pasa solo a «Preparando».
+  async function marcar(o: Orden, renglon: number) {
+    const llave = `${o.id}:${renglon}`;
+    if (marcando.current.has(llave)) return;
+    const hecho = !(o.hechos || []).includes(renglon);
+    marcando.current.set(llave, hecho);
+    setFallos((x) => { const { [o.id]: _, ...resto } = x; return resto; });
+    setOrdenes((l) => l && l.map((x) => x.id !== o.id ? x : {
+      ...x,
+      estado: hecho && x.estado === "nuevo" ? "preparando" : x.estado,
+      hechos: hecho ? [...(x.hechos || []), renglon] : (x.hechos || []).filter((i) => i !== renglon),
+    }));
+    try {
+      const r = await fetch("/api/cocina", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: o.id, renglon, hecho }) });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d?.ok) throw new Error();
+      marcando.current.delete(llave);
+      setOrdenes((l) => l && l.map((x) => (x.id === o.id ? conMarcasPendientes({ ...x, hechos: d.hechos, estado: d.estado }) : x)));
+      setSinRed(false);
+    } catch {
+      marcando.current.delete(llave);
+      setOrdenes((l) => l && l.map((x) => x.id !== o.id ? x : {
+        ...x, hechos: hecho ? (x.hechos || []).filter((i) => i !== renglon) : [...(x.hechos || []), renglon],
+      }));
+      setFallos((x) => ({ ...x, [o.id]: { mensaje: "No se pudo guardar la palomita. Revisa la conexión y vuelve a tocar el platillo.", estado: "" } }));
+      cargar();
+    }
+  }
+
   const lista = (ordenes || []).filter((o) =>
     vista === "cocina" ? o.estado === "nuevo" || o.estado === "preparando" : vista === "listos" ? o.estado === "listo" : true);
   const cuenta = (e: string[]) => (ordenes || []).filter((o) => e.includes(o.estado)).length;
@@ -136,6 +180,7 @@ export default function Cocina({ registrado }: { registrado?: number }) {
           🔕 <strong>El sonido está apagado.</strong> Toca aquí para oír cuando llegue un pedido. (El navegador no deja prenderlo solo.)
         </button>
       )}
+      {avisos}
       {sinRed && <div className="alerta" style={{ marginBottom: 10 }}>Sin conexión. Reintentando…</div>}
       <div className="seg cocina-filtros">
         <button className={vista === "cocina" ? "on" : ""} aria-pressed={vista === "cocina"} onClick={() => setVista("cocina")}>Por preparar ({cuenta(["nuevo", "preparando"])})</button>
@@ -148,6 +193,9 @@ export default function Cocina({ registrado }: { registrado?: number }) {
         {lista.map((o) => {
           const sig = SIGUIENTE[o.estado];
           const actualizandoOrden = actualizando.has(o.id);
+          const hechos = o.hechos || [];
+          // La checklist solo aparece si la base ya tiene la columna (migración 2026-12-21) y el pedido sigue en cocina
+          const conLista = Array.isArray(o.hechos) && (o.estado === "nuevo" || o.estado === "preparando") && o.items.length > 1;
           return (
             <article key={o.id} className={`card orden ${o.estado}`}>
               <header className="orden-cabeza">
@@ -158,22 +206,28 @@ export default function Cocina({ registrado }: { registrado?: number }) {
                 </div>
                 <span className="orden-estado"><i aria-hidden="true" />{ETIQUETA[o.estado]}</span>
               </header>
+              {conLista && <div className="orden-avance small" aria-live="polite">{hechos.length === o.items.length ? "✅ Todo listo, ya puedes marcarlo" : `Llevas ${hechos.length} de ${o.items.length} · toca cada platillo cuando esté`}</div>}
               <div className="orden-lineas">
-                {o.items.map((l, i) => (
-                  <div key={i} className="lin">
-                    <span className="lin-cant">{l.cantidad}×</span>
-                    <div className="lin-txt">
-                      <b>{l.nombre}</b>
-                      {l.nota && <div className={`small ${/\bsin\b/i.test(l.nota) ? "lin-sin" : ""}`}>{l.nota}</div>}
-                    </div>
-                  </div>
-                ))}
+                {o.items.map((l, i) => {
+                  const contenido = (
+                    <>
+                      <span className="lin-cant">{conLista ? (hechos.includes(i) ? "✓" : `${l.cantidad}×`) : `${l.cantidad}×`}</span>
+                      <div className="lin-txt">
+                        <b>{conLista && hechos.includes(i) ? `${l.cantidad}× ${l.nombre}` : l.nombre}</b>
+                        {l.nota && <div className={`small ${/\bsin\b/i.test(l.nota) ? "lin-sin" : ""}`}>{l.nota}</div>}
+                      </div>
+                    </>
+                  );
+                  return conLista
+                    ? <button key={i} type="button" className={`lin lin-check${hechos.includes(i) ? " hecho" : ""}`} aria-pressed={hechos.includes(i)} onClick={() => marcar(o, i)}>{contenido}</button>
+                    : <div key={i} className="lin">{contenido}</div>;
+                })}
               </div>
               {o.notas && <div className="orden-nota small">📝 {o.notas}</div>}
               <div className="orden-total"><span>Total</span><b>{dinero(Number(o.total))}</b></div>
               {fallos[o.id] && (
                 <div className="alerta alerta-bad small" role="status" style={{ marginTop: 10 }}>
-                  {fallos[o.id].mensaje} <button className="btn" disabled={actualizandoOrden} onClick={() => mover(o.id, fallos[o.id].estado)}>Reintentar</button>
+                  {fallos[o.id].mensaje} {fallos[o.id].estado && <button className="btn" disabled={actualizandoOrden} onClick={() => mover(o.id, fallos[o.id].estado)}>Reintentar</button>}
                 </div>
               )}
               <div className="row orden-acciones">

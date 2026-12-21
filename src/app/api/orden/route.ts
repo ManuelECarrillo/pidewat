@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { avisarPedidoNuevo } from "@/lib/avisos";
 import { estadoNegocio } from "@/lib/estado";
 import { abiertoAhora, leerHorario } from "@/lib/horario";
 import { calcularLineas, huellaIp, leerItems, UUID } from "@/lib/lineasServidor";
@@ -86,6 +87,13 @@ export async function POST(req: Request) {
     if (otro) return NextResponse.json({ ok: true, id: otro.id, numero: otro.numero, repetido: true });
   }
   if (error || !orden) return no("guardar", 500);
+
+  // Aviso al celular del dueño (si lo prendió). Va después de contestar: el cliente no espera por esto.
+  // Los que anota el mismo dueño en «Tomar pedido» no avisan.
+  if (!mostrador) {
+    const o = { id: orden.id, numero: orden.numero, tipo, mesa, nombre, items, total };
+    after(() => avisarPedidoNuevo(n!.id, o).catch(() => {}));
+  }
 
   // Las estadísticas del dueño leen estos pedidos de orders (sin cancelados), no de order_events
   return NextResponse.json({ ok: true, id: orden.id, numero: orden.numero });
