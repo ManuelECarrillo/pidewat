@@ -39,7 +39,7 @@ export async function leerMenuFoto(f: FormData): Promise<ResultadoLectura> {
     if (x.size > MAX_BYTES_FOTO) return { ok: false, mensaje: "Una de las fotos es muy pesada. Intenta con otra." };
   }
 
-  // Cupo: 1 foto en la prueba de 14 días, 4 al mes con plan pagado. Se guarda en app_metadata, que solo el servidor cambia.
+  // Cupo: FOTOS_PRUEBA en los 14 días de prueba y FOTOS_POR_MES con plan pagado. Se guarda en app_metadata, que solo el servidor cambia.
   // Se descuentan antes de leer; si la lectura falla, se regresan.
   const previo = user.app_metadata?.menu_foto;
   const cupo = cupoFotos(previo, estadoNegocio(negocio).clave);

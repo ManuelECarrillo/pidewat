@@ -872,7 +872,7 @@ textarea.leido-nombre { field-sizing: content; min-height: var(--control-min); p
 .fotos-menu > div { display: grid; gap: 6px; align-content: start; }
 .fotos-menu img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .fotos-menu.una { grid-template-columns: 1fr; }
-.fotos-menu.una img { aspect-ratio: auto; max-height: 46vh; object-fit: contain; background: var(--bg); }
+.fotos-menu.una img { aspect-ratio: auto; max-height: 32vh; object-fit: contain; background: var(--bg); }
 .leido-quitar { flex: none; width: 44px; padding: 0; color: var(--muted); }
 
 .menu-pendiente { display: grid; gap: 10px; margin: 0; }

@@ -3,7 +3,7 @@ import BotonEnviar from "./BotonEnviar";
 import EntradaFoto from "./EntradaFoto";
 import FormularioConAviso from "./FormularioConAviso";
 import { guardarProducto } from "@/app/panel/acciones";
-import { FOTOS_PRUEBA, textoCupo, textoSinCupo, type Cupo } from "@/lib/menuFoto";
+import { textoCupo, textoSinCupo, type Cupo } from "@/lib/menuFoto";
 
 function AltaRapida() {
   return (
@@ -32,7 +32,7 @@ export default function OnboardingPanel({ cupo, bienvenida }: { cupo: Cupo | nul
           ? "Nosotros lo escribimos por ti, con platillos y precios. Lo revisas antes de publicarlo."
           : "Con el nombre y el precio ya aparece en tu menú. Lo demás lo agregas después."}</p>
         {foto && <EntradaFoto />}
-        {foto && <p className="inicio-tip">Sirve impreso, en pizarrón o escrito en una hoja. {cupo!.tipo === "prueba" && FOTOS_PRUEBA === 1 ? "Tu prueba incluye 1 foto: que salga completo y con buena luz." : `${textoCupo(cupo!)}.`}</p>}
+        {foto && <p className="inicio-tip">Sirve impreso, en pizarrón o escrito en una hoja. {textoCupo(cupo!)}{cupo!.disponibles > 1 ? ": si tiene varias hojas, toma una por hoja." : "."}</p>}
       </div>
       {foto ? (
         <details className="nuevo">

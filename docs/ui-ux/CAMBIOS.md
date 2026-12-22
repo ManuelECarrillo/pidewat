@@ -46,7 +46,7 @@
 - **Menú:** un renglón por platillo con precio e interruptor «Hay / Agotado»; las categorías se ordenan con flechas. De 4,113 a 1,271 px con 10 platillos.
 - **Pedidos y Tomar pedido:** la primera comanda pasa de 832 a 263 px; cada platillo del mostrador, de 152 a 70 px.
 - **Negocio:** seis partes que se guardan por separado. De 2,757 a 838 px. Cerrar sesión está aquí y pregunta antes.
-- **Foto del menú:** si se interrumpe la revisión, se recupera sin gastar otra foto.
+- **Foto del menú:** si se interrumpe la revisión, se recupera sin gastar otra foto. La prueba gratis incluye 3 fotos (antes 1) para menús de varias hojas.
 - **Errores:** pantalla en español y aviso al fallar un guardado, sin borrar lo escrito.
 
 Medido en 360 × 640 y 360 × 740; sin desborde horizontal en 320, 360, 768 y 1280 px.

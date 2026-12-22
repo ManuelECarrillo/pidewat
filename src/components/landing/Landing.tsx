@@ -4,6 +4,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { PLANES, DIAS_PRUEBA } from "@/lib/planes";
 import { dinero, siteUrl } from "@/lib/formato";
+import { FOTOS_POR_MES, FOTOS_PRUEBA } from "@/lib/menuFoto";
 import { BotonProbar, BotonVerDemo, MedirVisita } from "./Medicion";
 import Portada from "./Portada";
 import DemoSeccion from "./DemoSeccion";
@@ -63,7 +64,7 @@ const PREGUNTAS = [
   { p: "¿Mis clientes tienen que descargar una aplicación?", r: "No. Abren tu menú con un link o escaneando tu QR, y piden desde ahí." },
   { p: "¿Puedo usar mi WhatsApp actual?", r: "Sí. El pedido te llega a tu WhatsApp de siempre, ya ordenado y con su total." },
   { p: "¿Pidewat cobra comisión por pedido?", r: "No. Solo pagas tu mensualidad, vendas lo que vendas." },
-  ...(FOTO ? [{ p: "¿Tengo que escribir todo mi menú?", r: "No. Le tomas foto a tu menú impreso, a tu pizarrón o a una hoja escrita a mano, o subes una que ya tengas en tu galería, y la app pasa tus platillos y precios. Antes de guardar los revisas y corriges lo que haga falta. En la prueba gratis puedes cargar 1 foto y con tu plan, 4 al mes." }] : []),
+  ...(FOTO ? [{ p: "¿Tengo que escribir todo mi menú?", r: `No. Le tomas foto a tu menú impreso, a tu pizarrón o a una hoja escrita a mano, o subes una que ya tengas en tu galería, y la app pasa tus platillos y precios. Antes de guardar los revisas y corriges lo que haga falta. En la prueba gratis puedes cargar ${FOTOS_PRUEBA} fotos y con tu plan, ${FOTOS_POR_MES} al mes.` }] : []),
   { p: "¿Puedo cambiar precios y productos?", r: "Sí, desde tu panel en el celular: precios, fotos, horario y marcar productos como agotados." },
   { p: `¿Qué pasa después de los ${DIAS_PRUEBA} días?`, r: "Te avisamos antes. Si quieres seguir, activas tu mensualidad con Mercado Pago. Nunca se cobra nada sin que tú lo autorices. Si no, tu menú se pausa y no pagas nada." },
   { p: "¿Cómo cancelo?", r: "Desde tu panel, cuando quieras. No hay plazos forzosos." },

@@ -13,6 +13,8 @@ import { guardarMenuFoto, leerMenuFoto } from "./acciones";
 type Foto = { id: string; blob: Blob; url: string };
 type Paso = "fotos" | "leyendo" | "revisar" | "listo";
 
+const MAX_BYTES = 900_000; // por foto
+
 // Achica la foto en el celular antes de mandarla: se lee igual de bien, sube más rápido y cuesta menos.
 async function achicar(archivo: File, max = 2000): Promise<Blob> {
   const img = await createImageBitmap(archivo, { imageOrientation: "from-image" });
@@ -21,7 +23,14 @@ async function achicar(archivo: File, max = 2000): Promise<Blob> {
   c.width = Math.round(img.width * k);
   c.height = Math.round(img.height * k);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("foto"))), "image/jpeg", 0.85));
+  const jpg = (calidad: number) => new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("foto"))), "image/jpeg", calidad));
+  // Cuatro fotos juntas deben caber en el límite de 4 MB por envío
+  let foto = await jpg(0.85);
+  for (const calidad of [0.7, 0.55, 0.4]) {
+    if (foto.size <= MAX_BYTES) break;
+    foto = await jpg(calidad);
+  }
+  return foto;
 }
 
 const MENSAJES = ["Leyendo tu menú…", "Buscando platillos y precios…", "Acomodando por categorías…", "Ya casi…"];
@@ -167,7 +176,7 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
         <>
           {fotos.length > 0 && (
             <section className="card stack">
-              <div className="row between"><strong>{fotos.length === 1 ? "¿Se leen bien los precios?" : "¿Se leen bien los precios en todas?"}</strong>{tope > 1 && <span className="small muted">{fotos.length} de {tope}</span>}</div>
+              <div className="row between"><strong>{fotos.length === 1 ? "¿Se leen bien los precios?" : "¿Se leen bien los precios en todas?"}</strong>{tope > 1 && <span className="small muted" style={{ whiteSpace: "nowrap" }}>{fotos.length} de {tope}</span>}</div>
               <div className={`fotos-menu ${fotos.length === 1 ? "una" : ""}`}>
                 {fotos.map((f, i) => (
                   <div key={f.id}>
@@ -182,7 +191,9 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
 
           {!(fotos.length && fotos.length >= tope) && (
             <section className="card stack">
-              <p style={{ margin: 0 }}>Menú impreso, pizarrón o una hoja con tus platillos y precios. <strong>Lo revisas antes de guardar.</strong></p>
+              {fotos.length
+                ? <p style={{ margin: 0 }}><strong>¿Tu menú tiene más hojas?</strong> Agrega la que sigue y las leemos juntas.</p>
+                : <p style={{ margin: 0 }}>Menú impreso, pizarrón o una hoja con tus platillos y precios. <strong>Lo revisas antes de guardar.</strong></p>}
               {restantes ? (
                 <>
                   <div className="row wrap-flex">
@@ -197,7 +208,7 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
                   </div>
                   <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
                     <li>De frente y con buena luz.</li>
-                    <li><strong>{textoCupo(cupoAhora)}</strong>{cupo.tipo === "prueba" ? `; con tu plan, ${FOTOS_POR_MES} al mes. Si tu menú tiene varias páginas, empieza por la más larga.` : ". Toma una por página."}</li>
+                    <li><strong>{textoCupo(cupoAhora)}</strong>{cupo.tipo === "prueba" ? `; con tu plan, ${FOTOS_POR_MES} al mes. Toma una por hoja.` : ". Toma una por hoja."}</li>
                     <li>Cada foto que mandas a leer cuenta, aunque no guardes el menú.</li>
                   </ul>
                 </>
