@@ -9,7 +9,7 @@ type Orden = { id: string; numero: number; origen?: string | null; tipo?: string
 type Vista = "cocina" | "listos" | "todos";
 
 const SIGUIENTE: Record<string, { estado: string; texto: string } | undefined> = {
-  nuevo: { estado: "preparando", texto: "Empezar a preparar" },
+  nuevo: { estado: "preparando", texto: "Empezar" },
   preparando: { estado: "listo", texto: "Ya está listo" },
   listo: { estado: "entregado", texto: "Entregado" },
 };
@@ -31,7 +31,8 @@ const destino = (o: Orden) => (o.tipo === "domicilio" ? "A domicilio" : o.tipo =
 
 // Pantalla de pedidos del negocio: pregunta cada 4 segundos si hay pedidos nuevos y suena cuando llegan.
 // `registrado` = número del pedido que el dueño acaba de anotar en «Tomar pedido».
-export default function Cocina({ registrado, avisos }: { registrado?: number; avisos?: ReactNode }) {
+// `guardaPedidos` = los pedidos que mandan los clientes también caen en esta lista (seguimiento o cocina).
+export default function Cocina({ registrado, avisos, guardaPedidos = true }: { registrado?: number; avisos?: ReactNode; guardaPedidos?: boolean }) {
   const [ordenes, setOrdenes] = useState<Orden[] | null>(null);
   const [vista, setVista] = useState<Vista>("cocina");
   const [sonido, setSonido] = useState(false);
@@ -166,29 +167,33 @@ export default function Cocina({ registrado, avisos }: { registrado?: number; av
 
   return (
     <div>
-      <div className="row between wrap-flex" style={{ marginBottom: 10 }}>
+      <div className="row between" style={{ marginBottom: 12 }}>
         <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Pedidos</h1>
-        <button className="btn btn-sm" aria-pressed={sonido} onClick={() => { if (sonido) apagarSonido(); else { setSonido(true); pitido(); } }}>
-          {sonido ? "🔔 Sonido prendido" : "🔕 Prender sonido"}
-        </button>
+        <Link href="/panel/pedidos/nuevo" className="btn btn-p tomar-pedido">＋ Tomar pedido</Link>
       </div>
-      <Link href="/panel/pedidos/nuevo" className="btn btn-p btn-block tomar-pedido">+ Tomar pedido</Link>
-      <p className="small muted" style={{ margin: "6px 0 12px" }}>Para clientes que te piden en persona o por teléfono. Queda en esta lista con su número.</p>
       {registrado ? <div className="alerta alerta-ok" role="status" style={{ marginBottom: 10 }}>Pedido <strong>#{registrado}</strong> registrado. Dile su número al cliente.</div> : null}
-      {!sonido && (
-        <button className="alerta" style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 10, cursor: "pointer", font: "inherit" }} onClick={() => { setSonido(true); pitido(); }}>
-          🔕 <strong>El sonido está apagado.</strong> Toca aquí para oír cuando llegue un pedido. (El navegador no deja prenderlo solo.)
+      <div className="avisos-fila">
+        <button type="button" className={`aviso-boton ${sonido ? "on" : ""}`} aria-pressed={sonido} onClick={() => { if (sonido) apagarSonido(); else { setSonido(true); pitido(); } }}>
+          <b>{sonido ? "🔔 Sonido prendido" : "🔕 Sonido apagado"}</b>
+          <span>{sonido ? "Suena al llegar un pedido" : "Toca para prenderlo"}</span>
         </button>
-      )}
-      {avisos}
+        {avisos}
+      </div>
       {sinRed && <div className="alerta" style={{ marginBottom: 10 }}>Sin conexión. Reintentando…</div>}
       <div className="seg cocina-filtros">
-        <button className={vista === "cocina" ? "on" : ""} aria-pressed={vista === "cocina"} onClick={() => setVista("cocina")}>Por preparar ({cuenta(["nuevo", "preparando"])})</button>
+        <button className={vista === "cocina" ? "on" : ""} aria-pressed={vista === "cocina"} onClick={() => setVista("cocina")}>Por hacer ({cuenta(["nuevo", "preparando"])})</button>
         <button className={vista === "listos" ? "on" : ""} aria-pressed={vista === "listos"} onClick={() => setVista("listos")}>Listos ({cuenta(["listo"])})</button>
         <button className={vista === "todos" ? "on" : ""} aria-pressed={vista === "todos"} onClick={() => setVista("todos")}>Todos ({(ordenes || []).length})</button>
       </div>
       {ordenes === null && <p className="muted">Cargando…</p>}
-      {ordenes && !lista.length && <p className="muted" style={{ padding: "24px 0" }}>{vista === "cocina" ? "No hay pedidos por preparar. Aquí aparecen los que tomes tú y los que hagan tus clientes con seguimiento." : "Nada por aquí."}</p>}
+      {ordenes && !lista.length && (
+        <div className="cocina-vacia">
+          <strong>{vista === "cocina" ? "No hay pedidos por hacer" : "Nada por aquí"}</strong>
+          {vista === "cocina" && (guardaPedidos
+            ? <p>Aquí caen los de tus clientes y los que anotas con «Tomar pedido».</p>
+            : <p>Aquí caen los que anotas con «Tomar pedido». Los de tus clientes te llegan solo por WhatsApp; si también los quieres en esta lista, prende el <Link href="/panel/negocio#seguimiento">seguimiento del pedido</Link>.</p>)}
+        </div>
+      )}
       <div className="cocina">
         {lista.map((o) => {
           const sig = SIGUIENTE[o.estado];
@@ -206,7 +211,7 @@ export default function Cocina({ registrado, avisos }: { registrado?: number; av
                 </div>
                 <span className="orden-estado"><i aria-hidden="true" />{ETIQUETA[o.estado]}</span>
               </header>
-              {conLista && <div className="orden-avance small" aria-live="polite">{hechos.length === o.items.length ? "✅ Todo listo, ya puedes marcarlo" : `Llevas ${hechos.length} de ${o.items.length} · toca cada platillo cuando esté`}</div>}
+              {conLista && <div className="orden-avance small" aria-live="polite">{hechos.length === o.items.length ? "✅ Todo listo, ya puedes marcarlo" : `${hechos.length} de ${o.items.length} · toca lo que ya esté`}</div>}
               <div className="orden-lineas">
                 {o.items.map((l, i) => {
                   const contenido = (

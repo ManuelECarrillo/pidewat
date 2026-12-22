@@ -3,17 +3,16 @@
 import { useActionState, useState } from "react";
 import { cambiarMiCorreo, reenviarMiConfirmacion } from "@/app/panel/correo";
 
-// Se registró y entró directo: falta confirmar el correo para poder recuperar la contraseña.
+// Va dentro de «Asegura tu cuenta». Se registró y entró directo: falta confirmar el correo para poder recuperar la contraseña.
 // Si lo escribió mal, lo corrige aquí mismo (sin escribirnos).
 export default function AvisoCorreo({ correo }: { correo: string }) {
   const [r, reenviar, pendiente] = useActionState(reenviarMiConfirmacion, null);
   const [c, cambiar, cambiando] = useActionState(cambiarMiCorreo, null);
   const [editar, setEditar] = useState(false);
   return (
-    <div className="alerta" role="status" style={{ marginBottom: 16 }}>
-      <strong>Confirma tu correo cuando puedas.</strong>
-      <p style={{ margin: "4px 0 10px" }}>
-        Te mandamos un enlace a <b>{correo}</b>. Así podrás recuperar tu contraseña si un día la olvidas.
+    <div>
+      <p className="small muted">
+        Te mandamos un enlace. Ábrelo y listo: así podrás recuperar tu contraseña si un día la olvidas.
       </p>
       {editar && !c?.ok ? (
         <form action={cambiar} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>

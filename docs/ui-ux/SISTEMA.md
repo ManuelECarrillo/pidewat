@@ -16,6 +16,8 @@ La fuente de verdad es `src/app/globals.css`. La landing solo asigna sus alias v
 | Elevación | `--elevation-card`, `--elevation-float` | tarjeta y elemento flotante |
 | Interacción | `--control-min`, `--motion-fast` | 44 px, 160 ms |
 
+Los valores exactos cambian con el tiempo: si esta tabla y `globals.css` no coinciden, manda `globals.css`. El panel (`.panel-app`) usa además superficies blanco verdosas (`#f3f7f4`, `#e9f0ec`) en lugar de las cálidas; no se aplican al menú público.
+
 `--c` conserva compatibilidad y equivale a `--brand` por defecto. Cada menú público recibe su propio `--c` desde el negocio, sin afectar la marca de Pidewat en panel o landing.
 
 ## Componentes base
@@ -28,3 +30,10 @@ La fuente de verdad es `src/app/globals.css`. La landing solo asigna sus alias v
 - **Hoja y aviso:** `.hoja`, `.dialogo`, `.alerta`; radio amplio, elevación y área segura inferior.
 
 Todos los controles conservan foco visible, contraste AA y una zona táctil mínima de 44 px. Las transiciones se desactivan con `prefers-reduced-motion`.
+
+## Reglas del panel del dueño
+
+- Cada pantalla abre con lo que el dueño vino a hacer; avisos de cuenta solo en Inicio y debajo del menú.
+- Un renglón por platillo o ajuste, con su estado a la vista. Se abre uno a la vez y avisa si hay cambios sin guardar.
+- Todo guardado responde con un aviso corto (`avisar()` en `Avisos.tsx`), también cuando falla, y lo escrito no se pierde.
+- El menú que leyó la foto se guarda en el celular hasta que el dueño lo confirma (`borradorMenu.ts`).

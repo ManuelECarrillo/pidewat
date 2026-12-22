@@ -1,13 +1,29 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "./supabase/servidor";
 import type { NegocioCompleto } from "./tipos";
 
-export async function usuarioActual() {
+// `cache`: la cabecera y la página piden lo mismo en cada carga; así se pregunta una sola vez.
+export const usuarioActual = cache(async () => {
   const sb = await supabaseServidor();
   const { data } = await sb.auth.getUser();
   return { sb, user: data.user };
-}
+});
+
+// El negocio del usuario con sesión, o null (no redirige).
+export const negocioActual = cache(async () => {
+  const { sb, user } = await usuarioActual();
+  if (!user) return null;
+  const { data } = await sb
+    .from("businesses")
+    .select("*")
+    .eq("owner_id", user.id)
+    .order("created_at")
+    .limit(1)
+    .maybeSingle<NegocioCompleto>();
+  return data;
+});
 
 export async function esAdmin() {
   const { sb, user } = await usuarioActual();
@@ -20,13 +36,7 @@ export async function esAdmin() {
 export async function requiereDueno() {
   const { sb, user } = await usuarioActual();
   if (!user) redirect("/entrar");
-  const { data: negocio } = await sb
-    .from("businesses")
-    .select("*")
-    .eq("owner_id", user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle<NegocioCompleto>();
+  const negocio = await negocioActual();
   if (!negocio) {
     if (await esAdmin()) redirect("/admin");
     redirect("/entrar?error=sin-negocio");

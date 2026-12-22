@@ -25,6 +25,7 @@ async function registro() {
 export default function AvisosPedidos({ llave, guardaPedidos }: { llave: string | null; guardaPedidos: boolean }) {
   const [estado, setEstado] = useState<Estado>("cargando");
   const [ocupado, setOcupado] = useState(false);
+  const [abierto, setAbierto] = useState(false);
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
 
   useEffect(() => {
@@ -80,39 +81,33 @@ export default function AvisosPedidos({ llave, guardaPedidos }: { llave: string 
     }
   }
 
+  const prendido = estado === "prendido";
+  const texto = prendido ? "Llegan a este celular" : estado === "apagado" ? "Toca para prenderlos" : "Toca para ver cómo";
+  // Un solo botón junto al del sonido; la explicación sale abajo, solo cuando hace falta
   return (
-    <div className="avisos" style={{ marginBottom: 10 }}>
-      {estado === "ios-instalar" && (
-        <div className="alerta small">
-          📲 <strong>Para recibir avisos de pedidos en iPhone</strong>, primero pon Pidewat en tu pantalla de inicio (botón Compartir de Safari → «Agregar a inicio») y ábrelo desde ahí.
+    <>
+      <button type="button" className={`aviso-boton ${prendido ? "on" : ""}`} disabled={ocupado} aria-expanded={estado === "apagado" ? undefined : abierto}
+        onClick={() => { if (estado === "apagado") { setAbierto(true); prender(true); } else { setMensaje(null); setAbierto(!abierto); } }}>
+        <b>{prendido ? "📲 Avisos prendidos" : "📲 Avisos apagados"}</b>
+        <span>{ocupado ? "Un momento…" : texto}</span>
+      </button>
+      {abierto && (
+        <div className="aviso-detalle small">
+          {mensaje && <p role="status" className={mensaje.ok ? "" : "error-campo"}>{mensaje.texto}</p>}
+          {estado === "ios-instalar" && <p><strong>En iPhone</strong>, primero pon Pidewat en tu pantalla de inicio (botón Compartir de Safari → «Agregar a inicio») y ábrelo desde ahí.</p>}
+          {estado === "bloqueado" && <p><strong>Están bloqueados en este celular.</strong> Permite las notificaciones de Pidewat en los ajustes del navegador y vuelve a entrar aquí.</p>}
+          {estado === "apagado" && !mensaje && !ocupado && <p>Te llega una notificación cada vez que un cliente hace un pedido, aunque tengas Pidewat cerrado.</p>}
+          {(prendido || estado === "apagado") && !guardaPedidos && (
+            <p>Avisan de los pedidos que caen en esta lista. Para que caigan los de tus clientes, prende el <Link href="/panel/negocio#seguimiento">seguimiento del pedido</Link>.</p>
+          )}
+          {prendido && (
+            <div className="row">
+              <button type="button" className="btn btn-sm" disabled={ocupado} onClick={() => prender(true)}>Mandar uno de prueba</button>
+              <button type="button" className="btn btn-sm" disabled={ocupado} onClick={apagar}>Apagar</button>
+            </div>
+          )}
         </div>
       )}
-      {estado === "bloqueado" && (
-        <div className="alerta small">
-          🔕 <strong>Los avisos están bloqueados en este celular.</strong> Permite las notificaciones de Pidewat en los ajustes del navegador y vuelve a entrar aquí.
-        </div>
-      )}
-      {estado === "apagado" && (
-        <button className="alerta" style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", font: "inherit" }} disabled={ocupado} onClick={() => prender(true)}>
-          📲 <strong>{ocupado ? "Prendiendo avisos…" : "Prender avisos de pedidos nuevos"}</strong>
-          <span className="small" style={{ display: "block", marginTop: 2 }}>Te llega una notificación a este celular cada vez que un cliente hace un pedido, aunque tengas Pidewat cerrado.</span>
-        </button>
-      )}
-      {estado === "prendido" && (
-        <div className="row between wrap-flex small" style={{ gap: 8 }}>
-          <span>📲 <strong>Avisos prendidos</strong> en este celular</span>
-          <span className="row" style={{ gap: 6 }}>
-            <button className="btn btn-sm" disabled={ocupado} onClick={() => prender(true)}>Probar</button>
-            <button className="btn btn-sm" disabled={ocupado} onClick={apagar}>Apagar</button>
-          </span>
-        </div>
-      )}
-      {(estado === "prendido" || estado === "apagado") && !guardaPedidos && (
-        <div className="alerta small" style={{ marginTop: 8 }}>
-          Los avisos llegan con los pedidos que se guardan en esta lista. Para que los pedidos que te mandan tus clientes por WhatsApp también aparezcan en esta lista, prende el <Link href="/panel/negocio#seguimiento"><strong>Seguimiento del pedido</strong></Link> en Mi negocio.
-        </div>
-      )}
-      {mensaje && <div className={`alerta small ${mensaje.ok ? "alerta-ok" : "alerta-bad"}`} role="status" style={{ marginTop: 8 }}>{mensaje.texto}</div>}
-    </div>
+    </>
   );
 }

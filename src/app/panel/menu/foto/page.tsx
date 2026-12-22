@@ -16,8 +16,10 @@ export default async function MenuConFoto() {
 
   return (
     <div className="stack" style={{ maxWidth: 720 }}>
-      <Link href="/panel/menu" className="small">← Volver a Mi menú</Link>
-      <h1 style={{ fontSize: "1.5rem", margin: 0 }}>Cargar mi menú con una foto</h1>
+      <div className="row" style={{ alignItems: "center", gap: 10 }}>
+        <Link href="/panel/menu" className="btn btn-sm" aria-label="Volver a Mi menú">←</Link>
+        <h1 style={{ fontSize: "1.35rem", margin: 0 }}>Carga tu menú con una foto</h1>
+      </div>
       {process.env.ANTHROPIC_API_KEY ? (
         <CargarConFoto negocio={publico as NegocioMenu} productosActuales={count || 0} cupo={cupoFotos(user.app_metadata?.menu_foto, estadoNegocio(negocio).clave)} />
       ) : (
