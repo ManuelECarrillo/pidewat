@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Landing from "@/components/landing/Landing";
 import { siteUrl } from "@/lib/formato";
 
@@ -30,6 +30,9 @@ export const metadata: Metadata = {
     images: [IMAGEN.url],
   },
 };
+
+// La barra del navegador en celular toma el verde de la portada
+export const viewport: Viewport = { themeColor: "#08261d" };
 
 export default function Inicio() {
   return <Landing />;

@@ -28,6 +28,8 @@ export default async function Embudo({ searchParams }: { searchParams: Promise<{
   const porEtapa = ETAPAS.map(async ([evento]) => {
     let q = sb.from("eventos_landing").select("id", { count: "exact", head: true })
       .eq("evento", evento).gte("creado", desde).lt("creado", hasta);
+    // Mover la portada u otro ejemplo suelto de la landing no es usar la demo
+    if (evento === "demo_interaccion") q = q.or("detalle.is.null,detalle.eq.pedido_demo");
     if (campana) q = q.eq("utm_campaign", campana);
     return (await q).count;
   });

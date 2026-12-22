@@ -56,7 +56,7 @@ export default function VideoLargo({ conFoto }: { conFoto: boolean }) {
     <div className={`${s.contenedor} ${s.videoGrid}`}>
       <div className={s.videoTitulo}>
         <p className={s.numero}>Recorrido en video · 1:14</p>
-        <h2 id="t-video" className={s.titulo}>Mira cómo llega un pedido a tu cocina.</h2>
+        <h2 id="t-video" className={s.titulo}>Mira cómo llega un pedido a tu cocina</h2>
         <p className={s.bajada}>Ve el video completo o elige la parte que te interesa.</p>
       </div>
       <div className={s.proyector}>
