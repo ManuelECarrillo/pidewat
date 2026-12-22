@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { tarjetaPng, guardar } from "@/lib/tarjetaQr";
 
+// Compartir el menú: primero lo de todos los días (mandar el link) y después el QR.
 export default function CompartirLink({ url, nombre, color, mesasActivas }: { url: string; nombre: string; color: string; mesasActivas: boolean }) {
   const [qr, setQr] = useState("");
   const [copiado, setCopiado] = useState(false);
-  const [mesas, setMesas] = useState(0);
   const [bajando, setBajando] = useState(false);
   const [estadoQr, setEstadoQr] = useState("");
 
@@ -37,36 +37,24 @@ export default function CompartirLink({ url, nombre, color, mesasActivas }: { ur
   };
 
   return (
-    <div className="card">
+    <div className="card compartir">
       <h3>Comparte tu menú</h3>
-      <div className="row wrap-flex" style={{ marginBottom: 12 }}>
-        <code style={{ background: "var(--bg)", padding: "8px 10px", borderRadius: 8, wordBreak: "break-all" }} className="grow">{url}</code>
-      </div>
-      <div className="row wrap-flex">
-        <button className="btn btn-sm" onClick={copiar}>{copiado ? "¡Copiado!" : "Copiar link"}</button>
-        <button className="btn btn-sm btn-wa" onClick={compartir}>Compartir link</button>
-        <a className="btn btn-sm" href={`${new URL(url).pathname}?desde=panel`}>Ver mi menú</a>
+      <p className="compartir-link">{url.replace(/^https?:\/\//, "")}</p>
+      <div className="compartir-botones">
+        <button className="btn btn-p" onClick={compartir}>Compartir</button>
+        <button className="btn" onClick={copiar}>{copiado ? "¡Copiado!" : "Copiar link"}</button>
       </div>
       {qr && (
-        <div className="row wrap-flex" style={{ marginTop: 14, alignItems: "flex-start" }}>
-          <img src={qr} alt="Código QR de tu menú" width={140} height={140} style={{ border: "1px solid var(--line)", borderRadius: 10 }} />
-          <div className="stack grow">
-            <p className="small" style={{ margin: 0, fontWeight: 700 }}>Código QR</p>
-            <button className="btn" onClick={descargarQr} disabled={bajando}>{bajando ? "Preparando…" : "Compartir o guardar QR"}</button>
-            {estadoQr && <p className="small muted" role="status" style={{ margin: 0 }}>{estadoQr}</p>}
-            {mesasActivas && <>
-            <a className="btn" href={`/panel/qr${mesas ? `?mesas=${mesas}` : ""}`}>Crear tarjetas para mesas</a>
-            <label className="small muted">Una tarjeta por mesa (número en el QR):
-              <input className="i" type="number" min={0} max={60} value={mesas || ""} placeholder="0 = una sola tarjeta"
-                onChange={(e) => setMesas(Math.min(60, Math.max(0, Number(e.target.value) || 0)))} />
-            </label>
-            </>}
+        <div className="compartir-qr">
+          <img src={qr} alt="Código QR de tu menú" width={104} height={104} />
+          <div>
+            <button className="btn btn-block" onClick={descargarQr} disabled={bajando}>{bajando ? "Preparando…" : "Guardar mi QR"}</button>
+            <a className="btn btn-block" href="/panel/qr">{mesasActivas ? "Imprimir QR y mesas" : "Imprimir mi QR"}</a>
           </div>
         </div>
       )}
-      <p className="small muted" style={{ marginTop: 10, marginBottom: 0, borderLeft: `3px solid ${color}`, paddingLeft: 8 }}>
-        Ponlo en tu bio de Instagram, en tu estado de WhatsApp o en el mostrador.
-      </p>
+      {estadoQr && <p className="small" role="status" style={{ margin: "10px 0 0" }}>{estadoQr}</p>}
+      <p className="small muted" style={{ margin: "12px 0 0" }}>Ponlo en tu estado de WhatsApp, en tu Facebook y en el mostrador.</p>
     </div>
   );
 }

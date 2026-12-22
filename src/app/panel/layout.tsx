@@ -1,38 +1,27 @@
 import Link from "next/link";
-import AvisoClave from "@/components/AvisoClave";
-import AvisoCorreo from "@/components/AvisoCorreo";
-import AvisoNovedades from "@/components/AvisoNovedades";
+import Avisos from "@/components/Avisos";
 import NavPanel from "@/components/NavPanel";
-import { NOVEDADES } from "@/lib/novedades";
-import { esAdmin, usuarioActual } from "@/lib/sesion";
+import { esAdmin, negocioActual, usuarioActual } from "@/lib/sesion";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Mi panel" };
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const { user } = await usuarioActual();
-  const pedirClave = Boolean(user && !user.user_metadata?.clave_cambiada);
-  const pedirCorreo = Boolean(user?.email && user.user_metadata?.correo_pendiente);
-  const verNovedades = Boolean(user && new Date(user.created_at) < new Date(NOVEDADES.desde)
-    && Number(user.user_metadata?.novedades_vistas || 0) < NOVEDADES.version);
-  const admin = user ? await esAdmin() : false;
+  const [admin, negocio] = user ? await Promise.all([esAdmin(), negocioActual()]) : [false, null];
   return (
-    <>
+    <div className="panel-app">
       <header className="top">
         <div className="wrap-ancho">
           <Link href="/panel" className="marca">Pide<b>wat</b></Link>
           <div className="grow" />
           <NavPanel />
-          {admin && <Link href="/admin" className="btn btn-sm" style={{ marginRight: 8 }}>Admin</Link>}
-          <form action="/salir" method="post"><button className="btn btn-sm">Salir</button></form>
+          {admin && <Link href="/admin" className="btn btn-sm">Admin</Link>}
+          {negocio && <a href={`/${negocio.slug}?desde=panel`} className="btn btn-sm">Ver mi menú</a>}
         </div>
       </header>
-      <main className="wrap-ancho panel-main" style={{ padding: "18px 16px 48px" }}>
-        {pedirCorreo && <AvisoCorreo correo={user!.email!} />}
-        {pedirClave && <AvisoClave nueva={Boolean(user!.user_metadata?.sin_clave)} />}
-        {verNovedades && !pedirCorreo && <AvisoNovedades />}
-        {children}
-      </main>
-    </>
+      <main className="wrap-ancho panel-main" style={{ padding: "18px 16px 48px" }}>{children}</main>
+      <Avisos />
+    </div>
   );
 }

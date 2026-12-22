@@ -9,10 +9,12 @@ export default async function PanelPedidos({ searchParams }: { searchParams: Pro
   const { negocio } = await requiereDueno();
   const { nuevo } = await searchParams;
   const registrado = Number(nuevo);
+  const guardaPedidos = Boolean(negocio.seguimiento || negocio.cocina);
   return (
     <Cocina
       registrado={Number.isInteger(registrado) && registrado > 0 ? registrado : undefined}
-      avisos={<AvisosPedidos llave={llavePublicaAvisos()} guardaPedidos={Boolean(negocio.seguimiento || negocio.cocina)} />}
+      guardaPedidos={guardaPedidos}
+      avisos={<AvisosPedidos llave={llavePublicaAvisos()} guardaPedidos={guardaPedidos} />}
     />
   );
 }

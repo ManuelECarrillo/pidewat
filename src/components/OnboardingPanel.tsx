@@ -1,11 +1,13 @@
 import Link from "next/link";
 import BotonEnviar from "./BotonEnviar";
+import EntradaFoto from "./EntradaFoto";
 import FormularioConAviso from "./FormularioConAviso";
 import { guardarProducto } from "@/app/panel/acciones";
+import { textoCupo, textoSinCupo, type Cupo } from "@/lib/menuFoto";
 
-export function AltaRapida() {
+function AltaRapida() {
   return (
-    <FormularioConAviso accion={guardarProducto} className="alta-rapida" exito="Platillo agregado.">
+    <FormularioConAviso accion={guardarProducto} className="alta-rapida" exito="Platillo agregado. Ya se puede pedir.">
       <label className="f">Nombre del platillo
         <input className="i" name="name" required pattern=".*\S.*" maxLength={120} placeholder="Ej. Taco de asada" />
       </label>
@@ -17,22 +19,34 @@ export function AltaRapida() {
   );
 }
 
-export default function OnboardingPanel({ horario }: { horario: boolean }) {
+// Primera entrada, con el menú vacío: lo primero es tomarle foto al menú. Escribirlo a mano queda como segunda opción.
+// `cupo` = null cuando la lectura de fotos no está disponible.
+export default function OnboardingPanel({ cupo, bienvenida }: { cupo: Cupo | null; bienvenida: boolean }) {
+  const foto = Boolean(cupo?.disponibles);
   return (
     <section className="inicio-menu card">
       <div className="inicio-cabecera">
-        <div className="paso">Primeros pasos</div>
-        <h2>Agrega tu primer platillo</h2>
-        <p>Con el nombre y el precio ya aparece en tu menú. Puedes agregar fotos y extras después.</p>
+        {bienvenida && <div className="paso">Tu cuenta está lista</div>}
+        <h2>{foto ? "Tómale foto a tu menú" : "Agrega tu primer platillo"}</h2>
+        <p>{foto
+          ? "Nosotros lo escribimos por ti, con platillos y precios. Lo revisas antes de publicarlo."
+          : "Con el nombre y el precio ya aparece en tu menú. Lo demás lo agregas después."}</p>
+        {foto && <EntradaFoto />}
+        {foto && <p className="inicio-tip">Sirve impreso, en pizarrón o escrito en una hoja. {textoCupo(cupo!)}{cupo!.disponibles > 1 ? ": si tiene varias hojas, toma una por hoja." : "."}</p>}
       </div>
-      <div className="inicio-alta">
-        <AltaRapida />
-        {process.env.ANTHROPIC_API_KEY && <Link className="btn btn-block" href="/panel/menu/foto">Importar menú desde una foto</Link>}
-        <Link href="/panel/menu#agregar">Agregar con foto, tamaños o extras →</Link>
-      </div>
+      {foto ? (
+        <details className="nuevo">
+          <summary>Prefiero escribirlo a mano</summary>
+          <AltaRapida />
+        </details>
+      ) : (
+        <div className="inicio-alta">
+          <AltaRapida />
+          {cupo && <p className="small muted" style={{ margin: 0 }}>{textoSinCupo(cupo)}</p>}
+        </div>
+      )}
       <div className="inicio-siguiente">
-        <Link href="/panel/negocio"><b>{horario ? "✓" : "2"}</b>Revisar WhatsApp y horario <span>→</span></Link>
-        <p><b>3</b>Ver tu menú y compartir el QR</p>
+        <p>Después: <Link href="/panel/negocio#horario">pones tu horario</Link> y compartes tu link y tu QR.</p>
       </div>
     </section>
   );

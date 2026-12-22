@@ -24,6 +24,13 @@ export default async function HojaQR({ searchParams }: { searchParams: Promise<{
       <div className="no-print row between wrap-flex" style={{ marginBottom: 16 }}>
         <Link href="/panel" className="btn btn-sm">← Volver</Link>
         <p className="muted grow" style={{ margin: 0 }}>Imprime en hojas tamaño carta y recorta por la línea punteada.</p>
+        {negocio.accepts_table && (
+          <form action="/panel/qr" className="row" style={{ flexBasis: "100%" }}>
+            <label className="small grow" htmlFor="mesas">¿Una tarjeta por mesa? Escribe cuántas mesas tienes</label>
+            <input id="mesas" className="i" name="mesas" type="number" inputMode="numeric" min={0} max={60} defaultValue={n || ""} placeholder="0" style={{ width: 72, marginTop: 0, textAlign: "center" }} />
+            <button className="btn">Ver</button>
+          </form>
+        )}
         <Imprimir tarjetas={tarjetas} nombre={negocio.name} color={negocio.color} dominio={base.replace(/^https?:\/\//, "")} />
       </div>
       <div className="hoja-qr">

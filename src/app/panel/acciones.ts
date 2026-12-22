@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { requiereDueno } from "@/lib/sesion";
 import { normalizarWhatsapp } from "@/lib/formato";
 import { leerHorario, resumenHorario } from "@/lib/horario";
@@ -43,15 +42,6 @@ function precioProducto(f: FormData) {
   const valor = String(f.get("price") ?? "").trim();
   if (!/^\d{1,6}([.,]\d{1,2})?$/.test(valor)) throw new Error("Escribe un precio válido en pesos.");
   return Number(valor.replace(",", "."));
-}
-
-// Un ajuste de precio no debe reenviar una copia anterior del resto del producto.
-export async function guardarPrecio(f: FormData) {
-  const { sb, negocio } = await requiereDueno();
-  const { error, count } = await sb.from("products").update({ price: precioProducto(f) }, { count: "exact" })
-    .eq("id", String(f.get("id"))).eq("business_id", negocio.id);
-  if (error || count !== 1) throw new Error("No se pudo actualizar el precio. Recarga el menú.");
-  refrescar(negocio.slug);
 }
 
 export async function guardarProducto(f: FormData) {
@@ -102,9 +92,23 @@ export async function guardarCategoria(f: FormData) {
   const id = txt(f, "id", 40);
   const name = txt(f, "name", 60);
   if (!name) return;
-  const position = Number(f.get("position")) || 0;
-  if (id) await sb.from("categories").update({ name, position }).eq("id", id).eq("business_id", negocio.id);
-  else await sb.from("categories").insert({ business_id: negocio.id, name, position });
+  // El orden se cambia aparte, con las flechas (moverCategoria)
+  if (id) await sb.from("categories").update({ name }).eq("id", id).eq("business_id", negocio.id);
+  else await sb.from("categories").insert({ business_id: negocio.id, name, position: Number(f.get("position")) || 0 });
+  refrescar(negocio.slug);
+}
+
+// Sube o baja una categoría un lugar. Se renumeran todas para que nunca queden dos con el mismo orden.
+export async function moverCategoria(f: FormData) {
+  const { sb, negocio } = await requiereDueno();
+  const { data } = await sb.from("categories").select("id, position").eq("business_id", negocio.id).order("position").order("name");
+  const lista = data || [];
+  const desde = lista.findIndex((c) => c.id === String(f.get("id")));
+  const hasta = desde + (f.get("a") === "arriba" ? -1 : 1);
+  if (desde < 0 || hasta < 0 || hasta >= lista.length) return;
+  [lista[desde], lista[hasta]] = [lista[hasta], lista[desde]];
+  await Promise.all(lista.map((c, i) => (c.position === i + 1 ? null
+    : sb.from("categories").update({ position: i + 1 }).eq("id", c.id).eq("business_id", negocio.id))));
   refrescar(negocio.slug);
 }
 
@@ -114,37 +118,52 @@ export async function borrarCategoria(f: FormData) {
   refrescar(negocio.slug);
 }
 
-export async function guardarNegocio(f: FormData) {
+// «Mi negocio» se guarda por partes: cada tarjeta manda solo lo suyo y no toca lo demás.
+export async function guardarNegocio(_: ResultadoAlta | null, f: FormData): Promise<ResultadoAlta> {
   const { sb, negocio } = await requiereDueno();
-  const whatsapp = normalizarWhatsapp(String(f.get("whatsapp") ?? ""));
-  if (!/^[0-9]{10,15}$/.test(whatsapp)) redirect("/panel/negocio?error=whatsapp");
-  if (!["accepts_table", "accepts_pickup", "accepts_delivery"].some(k => si(f, k))) {
-    redirect("/panel/negocio?error=entrega");
+  let cambios: Record<string, unknown>;
+  switch (f.get("parte")) {
+    case "datos": {
+      const whatsapp = normalizarWhatsapp(String(f.get("whatsapp") ?? ""));
+      if (!/^[0-9]{10,15}$/.test(whatsapp)) return { ok: false, mensaje: "Revisa el número de WhatsApp: son 10 dígitos, ej. 618 123 4567." };
+      cambios = { name: txt(f, "name", 80) || negocio.name, whatsapp, description: txt(f, "description", 300), address: txt(f, "address", 200) };
+      break;
+    }
+    case "horario": {
+      const horario = leerHorario(f.get("horario"));
+      cambios = { ...(negocio.horario !== undefined ? { horario } : {}), hours: horario ? resumenHorario(horario) : txt(f, "hours", 200) };
+      break;
+    }
+    case "imagen": {
+      const color = String(f.get("color") ?? "");
+      cambios = {
+        logo_url: imagen(f, "logo_url"),
+        cover_url: imagen(f, "cover_url"),
+        color: /^#[0-9a-f]{6}$/i.test(color) ? color : negocio.color,
+        mode: f.get("mode") === "catalogo" ? "catalogo" : "menu",
+      };
+      break;
+    }
+    case "entrega":
+      if (!["accepts_table", "accepts_pickup", "accepts_delivery"].some((k) => si(f, k))) return { ok: false, mensaje: "Elige al menos una forma de recibir pedidos." };
+      cambios = {
+        accepts_table: si(f, "accepts_table"),
+        accepts_pickup: si(f, "accepts_pickup"),
+        accepts_delivery: si(f, "accepts_delivery"),
+        delivery_fee: num(f, "delivery_fee"),
+        delivery_note: txt(f, "delivery_note", 200),
+      };
+      break;
+    case "seguimiento":
+      cambios = { seguimiento: si(f, "seguimiento") };
+      break;
+    default:
+      return { ok: false, mensaje: "Vuelve a cargar la página e inténtalo otra vez." };
   }
-  const color = String(f.get("color") ?? "");
-  const horario = leerHorario(f.get("horario"));
-  const datos = {
-    name: txt(f, "name", 80) || negocio.name,
-    whatsapp,
-    description: txt(f, "description", 300),
-    address: txt(f, "address", 200),
-    ...(negocio.horario !== undefined ? { horario } : {}),
-    hours: horario ? resumenHorario(horario) : txt(f, "hours", 200),
-    logo_url: imagen(f, "logo_url"),
-    cover_url: imagen(f, "cover_url"),
-    color: /^#[0-9a-f]{6}$/i.test(color) ? color : negocio.color,
-    mode: f.get("mode") === "catalogo" ? "catalogo" : "menu",
-    accepts_table: si(f, "accepts_table"),
-    accepts_pickup: si(f, "accepts_pickup"),
-    accepts_delivery: si(f, "accepts_delivery"),
-    delivery_fee: num(f, "delivery_fee"),
-    delivery_note: txt(f, "delivery_note", 200),
-  };
-  const cambios = f.has("seguimiento_present") ? { ...datos, seguimiento: si(f, "seguimiento") } : datos;
   const { error, count } = await sb.from("businesses").update(cambios, { count: "exact" }).eq("id", negocio.id);
-  if (error || count !== 1) redirect("/panel/negocio?error=guardar");
+  if (error || count !== 1) return { ok: false, mensaje: "No se guardaron los cambios. Revisa tu conexión e inténtalo de nuevo." };
   refrescar(negocio.slug);
-  redirect("/panel/negocio?ok=1");
+  return { ok: true, mensaje: "Guardado. Tu menú se actualiza en menos de un minuto." };
 }
 
 // El dueño puede cambiar su contraseña desde su panel.
@@ -152,7 +171,6 @@ export async function cambiarClave(_: ResultadoAlta | null, f: FormData): Promis
   const { sb } = await requiereDueno();
   const clave = String(f.get("clave") ?? "");
   if (clave.length < 8) return { ok: false, mensaje: "Usa al menos 8 letras o números." };
-  if (clave !== String(f.get("clave2") ?? "")) return { ok: false, mensaje: "Las dos contraseñas no son iguales." };
   const { error } = await sb.auth.updateUser({ password: clave, data: { clave_cambiada: true, sin_clave: false } });
   if (error) return { ok: false, mensaje: "No se pudo cambiar. Intenta otra vez." };
   revalidatePath("/panel", "layout"); // quita el aviso de "cambia tu contraseña"

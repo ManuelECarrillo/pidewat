@@ -5,11 +5,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Menu from "@/components/Menu";
 import type { Categoria, NegocioMenu, Producto } from "@/lib/tipos";
-import { FOTOS_POR_MES, FOTOS_PRUEBA, MAX_FOTOS, contarProductos, textoCupo, textoSinCupo, type Cupo, leerPrecio, opcionesDeTamanos, type MenuLeido, type ProductoLeido } from "@/lib/menuFoto";
+import { FOTOS_POR_MES, MAX_FOTOS, contarProductos, textoCupo, textoSinCupo, type Cupo, leerPrecio, opcionesDeTamanos, type MenuLeido, type ProductoLeido } from "@/lib/menuFoto";
+import { borrarBorrador, guardarBorrador, leerBorrador } from "@/lib/borradorMenu";
+import { tomarFotos } from "@/lib/fotosPendientes";
 import { guardarMenuFoto, leerMenuFoto } from "./acciones";
 
 type Foto = { id: string; blob: Blob; url: string };
 type Paso = "fotos" | "leyendo" | "revisar" | "listo";
+
+const MAX_BYTES = 900_000; // por foto
 
 // Achica la foto en el celular antes de mandarla: se lee igual de bien, sube más rápido y cuesta menos.
 async function achicar(archivo: File, max = 2000): Promise<Blob> {
@@ -19,7 +23,14 @@ async function achicar(archivo: File, max = 2000): Promise<Blob> {
   c.width = Math.round(img.width * k);
   c.height = Math.round(img.height * k);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("foto"))), "image/jpeg", 0.85));
+  const jpg = (calidad: number) => new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("foto"))), "image/jpeg", calidad));
+  // Cuatro fotos juntas deben caber en el límite de 4 MB por envío
+  let foto = await jpg(0.85);
+  for (const calidad of [0.7, 0.55, 0.4]) {
+    if (foto.size <= MAX_BYTES) break;
+    foto = await jpg(calidad);
+  }
+  return foto;
 }
 
 const MENSAJES = ["Leyendo tu menú…", "Buscando platillos y precios…", "Acomodando por categorías…", "Ya casi…"];
@@ -49,9 +60,20 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
   useEffect(() => () => fotos.forEach((f) => URL.revokeObjectURL(f.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const subir = () => arriba.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  async function agregarFotos(e: React.ChangeEvent<HTMLInputElement>) {
+  function elegirFotos(e: React.ChangeEvent<HTMLInputElement>) {
     const lista = Array.from(e.target.files || []);
     e.target.value = "";
+    agregarFotos(lista);
+  }
+  // La foto que se tomó desde Inicio llega aquí lista para leerse; si no hay foto, sigue con la revisión que dejó a medias
+  useEffect(() => {
+    const f = tomarFotos();
+    if (f.length) { agregarFotos(f); return; }
+    const pendiente = leerBorrador(negocio.id);
+    if (pendiente) { setMenu(pendiente); setPaso("revisar"); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function agregarFotos(lista: File[]) {
     setError("");
     const lugar = tope - fotos.length;
     if (lista.length > lugar) setError(restantes < MAX_FOTOS ? `${textoCupo(cupoAhora)}.` : `Puedes mandar hasta ${MAX_FOTOS} fotos a la vez.`);
@@ -66,6 +88,9 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
     }
     setFotos((f) => [...f, ...nuevas]);
   }
+
+  // Cada corrección se queda en el celular hasta que guarda
+  useEffect(() => { if (paso === "revisar" && menu) guardarBorrador(negocio.id, menu); }, [paso, menu, negocio.id]);
 
   function quitarFoto(id: string) {
     setFotos((f) => { const x = f.find((y) => y.id === id); if (x) URL.revokeObjectURL(x.url); return f.filter((y) => y.id !== id); });
@@ -130,6 +155,7 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
     try {
       const r = await guardarMenuFoto(JSON.stringify(menu), modo);
       if (!r.ok) { setError(r.mensaje); subir(); return; }
+      borrarBorrador(negocio.id);
       setGuardados(r.productos);
       setPaso("listo");
       subir();
@@ -148,44 +174,49 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
 
       {paso === "fotos" && (
         <>
-          <section className="card stack">
-            <p style={{ margin: 0 }}>Tómale foto a tu <strong>menú impreso</strong>, a tu <strong>pizarrón</strong> o a una <strong>hoja donde escribas tus platillos con su precio</strong>. Nosotros armamos tu menú y <strong>antes de guardar te enseñamos cómo quedó</strong> para que lo revises.</p>
-            <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
-              <li>Con buena luz y de frente, que se lean bien los precios.</li>
-              <li>{cupo.tipo === "prueba"
-                ? <>En tu prueba gratis tienes {FOTOS_PRUEBA === 1 ? "1 foto" : `${FOTOS_PRUEBA} fotos`}; con tu plan, {FOTOS_POR_MES} al mes. Si tu menú tiene varias páginas, empieza por la más larga.</>
-                : <>Tienes {FOTOS_POR_MES} fotos al mes. Si tu menú tiene varias páginas, toma una foto por página.</>}</li>
-              <li>Cada foto que mandas a leer cuenta, aunque luego no guardes el menú.</li>
-            </ul>
-            <div className={`alerta ${restantes ? "" : "alerta-bad"}`} style={{ margin: 0 }}>
-              {restantes
-                ? <strong>{textoCupo(cupoAhora)}.</strong>
-                : <>{textoSinCupo(cupo)} Mientras, puedes <Link href="/panel/menu#agregar"><strong>agregar tus platillos a mano</strong></Link>.</>}
-            </div>
-            <div className="row wrap-flex">
-              <label className={`btn ${fotos.length ? "" : "btn-p"} grow`} style={{ minWidth: 150 }} aria-disabled={fotos.length >= tope}>
-                Tomar foto
-                <input type="file" accept="image/*" capture="environment" onChange={agregarFotos} disabled={fotos.length >= tope} style={{ display: "none" }} />
-              </label>
-              <label className="btn grow" style={{ minWidth: 150 }} aria-disabled={fotos.length >= tope}>
-                Elegir de mi galería
-                <input type="file" accept="image/*" multiple onChange={agregarFotos} disabled={fotos.length >= tope} style={{ display: "none" }} />
-              </label>
-            </div>
-          </section>
-
           {fotos.length > 0 && (
             <section className="card stack">
-              <div className="row between"><strong>Tus fotos</strong><span className="small muted">{fotos.length} de {tope}</span></div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 10 }}>
+              <div className="row between"><strong>{fotos.length === 1 ? "¿Se leen bien los precios?" : "¿Se leen bien los precios en todas?"}</strong>{tope > 1 && <span className="small muted" style={{ whiteSpace: "nowrap" }}>{fotos.length} de {tope}</span>}</div>
+              <div className={`fotos-menu ${fotos.length === 1 ? "una" : ""}`}>
                 {fotos.map((f, i) => (
-                  <div key={f.id} style={{ position: "relative" }}>
-                    <img src={f.url} alt={`Foto ${i + 1} de tu menú`} style={{ width: "100%", aspectRatio: "3 / 4", objectFit: "cover", borderRadius: 12, border: "1px solid var(--line)" }} />
-                    <button type="button" className="btn btn-sm btn-bad" style={{ position: "absolute", right: 6, bottom: 6 }} onClick={() => quitarFoto(f.id)}>Quitar</button>
+                  <div key={f.id}>
+                    <img src={f.url} alt={`Foto ${i + 1} de tu menú`} />
+                    <button type="button" className="btn btn-sm" onClick={() => quitarFoto(f.id)}>{fotos.length === 1 ? "Cambiar foto" : "Quitar"}</button>
                   </div>
                 ))}
               </div>
-              <button type="button" className="btn btn-p btn-block" onClick={leer}>Leer mi menú</button>
+              <button type="button" className="btn btn-p btn-block" onClick={leer}>Sí, leer mi menú</button>
+            </section>
+          )}
+
+          {!(fotos.length && fotos.length >= tope) && (
+            <section className="card stack">
+              {fotos.length
+                ? <p style={{ margin: 0 }}><strong>¿Tu menú tiene más hojas?</strong> Agrega la que sigue y las leemos juntas.</p>
+                : <p style={{ margin: 0 }}>Menú impreso, pizarrón o una hoja con tus platillos y precios. <strong>Lo revisas antes de guardar.</strong></p>}
+              {restantes ? (
+                <>
+                  <div className="row wrap-flex">
+                    <label className={`btn ${fotos.length ? "" : "btn-p"} grow`} style={{ minWidth: 150 }}>
+                      Tomar foto
+                      <input type="file" accept="image/*" capture="environment" onChange={elegirFotos} style={{ display: "none" }} />
+                    </label>
+                    <label className="btn grow" style={{ minWidth: 150 }}>
+                      Elegir de mi galería
+                      <input type="file" accept="image/*" multiple onChange={elegirFotos} style={{ display: "none" }} />
+                    </label>
+                  </div>
+                  <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
+                    <li>De frente y con buena luz.</li>
+                    <li><strong>{textoCupo(cupoAhora)}</strong>{cupo.tipo === "prueba" ? `; con tu plan, ${FOTOS_POR_MES} al mes. Toma una por hoja.` : ". Toma una por hoja."}</li>
+                    <li>Cada foto que mandas a leer cuenta, aunque no guardes el menú.</li>
+                  </ul>
+                </>
+              ) : (
+                <div className="alerta alerta-bad" style={{ margin: 0 }}>
+                  {textoSinCupo(cupo)} Mientras, puedes <Link href="/panel/menu#agregar"><strong>agregar tus platillos a mano</strong></Link>.
+                </div>
+              )}
             </section>
           )}
         </>
@@ -203,7 +234,7 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
         <>
           <div className="alerta alerta-ok" role="status">
             <strong>Encontramos {total} {total === 1 ? "platillo" : "platillos"}.</strong> Revisa que estén bien. <strong>Nada se guarda hasta que tú digas.</strong>
-            {dudas > 0 && <> Marcamos en amarillo {dudas === 1 ? "1 platillo" : `${dudas} platillos`} que conviene revisar.</>}
+            {dudas > 0 && <> Marcamos {dudas === 1 ? "1 platillo" : `${dudas} platillos`} que conviene revisar.</>}
           </div>
           {menu.aviso && <div className="alerta">{menu.aviso}</div>}
 
@@ -222,22 +253,21 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
                   {c.productos.map((p, pi) => {
                     const falta = p.precio === null || !p.nombre.trim();
                     return (
-                      <div key={pi} className="stack" style={{ padding: 12, borderRadius: 12, border: `1px solid ${falta ? "#f3c0c0" : p.duda ? "#f4dba6" : "var(--line)"}`, background: falta ? "#fff0f0" : p.duda ? "#fff7e6" : "#fff", gap: 8 }}>
+                      <div key={pi} className={`leido-fila ${falta ? "falta" : p.duda ? "duda" : ""}`}>
                         {(p.duda || falta) && <div className="small" style={{ color: falta ? "var(--bad)" : "var(--warn)", fontWeight: 600 }}>{p.duda || "Falta el precio"}</div>}
-                        <div className="row" style={{ alignItems: "flex-end" }}>
-                          <label className="f grow" style={{ margin: 0, minWidth: 0 }}>Nombre
-                            <input className="i" value={p.nombre} placeholder="Nombre del platillo" onChange={(e) => cambiarProducto(ci, pi, { nombre: e.target.value.slice(0, 120) })} />
-                          </label>
+                        <div className="leido">
+                          <textarea className="i leido-nombre" rows={1} value={p.nombre} placeholder="Nombre del platillo" aria-label="Nombre del platillo" onChange={(e) => cambiarProducto(ci, pi, { nombre: e.target.value.replace(/\n/g, " ").slice(0, 120) })} />
                           {p.tamanos.length < 2 && (
-                            <label className="f" style={{ margin: 0, width: 96 }}>Precio
-                              <input className="i" inputMode="decimal" value={p.precio === null ? "" : String(p.precio)} placeholder="$"
+                            <span className="leido-precio">
+                              <input className="i" inputMode="decimal" value={p.precio === null ? "" : String(p.precio)} placeholder="0" aria-label={`Precio de ${p.nombre || "este platillo"}`}
                                 onChange={(e) => cambiarProducto(ci, pi, { precio: leerPrecio(e.target.value) })} />
-                            </label>
+                            </span>
                           )}
+                          <button type="button" className="btn btn-sm leido-quitar" aria-label={`Quitar ${p.nombre || "este platillo"}`} onClick={() => quitarProducto(ci, pi)}>✕</button>
                         </div>
                         {p.tamanos.length >= 2 && (
                           <div className="stack" style={{ gap: 6 }}>
-                            <span className="small muted">Tamaños (el cliente elige uno)</span>
+                            <span className="small muted">Tamaños: el cliente elige uno</span>
                             {p.tamanos.map((t, ti) => (
                               <div key={ti} className="row">
                                 <input className="i grow" style={{ marginTop: 0, minWidth: 0 }} value={t.nombre} aria-label="Tamaño"
@@ -251,13 +281,10 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
                             ))}
                           </div>
                         )}
-                        <label className="f" style={{ margin: 0 }}>Descripción <span className="h">Opcional</span>
-                          <input className="i" value={p.descripcion} placeholder="Ingredientes, tamaño…" onChange={(e) => cambiarProducto(ci, pi, { descripcion: e.target.value.slice(0, 400) })} />
-                        </label>
-                        <div className="row" style={{ justifyContent: "flex-end" }}>
-                          {p.duda && !falta && <button type="button" className="btn btn-sm" onClick={() => cambiarProducto(ci, pi, { duda: "" })}>Está bien</button>}
-                          <button type="button" className="btn btn-sm btn-bad" onClick={() => quitarProducto(ci, pi)}>Quitar</button>
-                        </div>
+                        {p.descripcion && (
+                          <input className="i small" style={{ marginTop: 0 }} value={p.descripcion} aria-label={`Descripción de ${p.nombre}`} onChange={(e) => cambiarProducto(ci, pi, { descripcion: e.target.value.slice(0, 400) })} />
+                        )}
+                        {p.duda && !falta && <button type="button" className="btn btn-sm" onClick={() => cambiarProducto(ci, pi, { duda: "" })}>Está bien así</button>}
                       </div>
                     );
                   })}
@@ -282,7 +309,7 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
             ) : (
               <button type="button" className="btn btn-p btn-block" disabled={guardando} onClick={() => guardar("agregar")}>{guardando ? "Guardando…" : "Sí, así está bien. Guardar mi menú"}</button>
             )}
-            <button type="button" className="btn btn-block" disabled={guardando} onClick={() => { setMenu(null); setError(""); setPaso("fotos"); subir(); }}>No, volver a tomar las fotos</button>
+            <button type="button" className="btn btn-block" disabled={guardando} onClick={() => { borrarBorrador(negocio.id); setMenu(null); setError(""); setPaso("fotos"); subir(); }}>No, volver a tomar las fotos</button>
             <p className="small muted" style={{ margin: 0, textAlign: "center" }}>{restantes ? `Si vuelves a tomar las fotos, se descuentan de ${restantes === 1 ? "la que te queda" : `las ${restantes} que te quedan`}.` : "Ya no te quedan fotos: mejor corrige aquí lo que haga falta."}</p>
           </section>
 
@@ -305,9 +332,9 @@ export default function CargarConFoto({ negocio, productosActuales, cupo }: { ne
       {paso === "listo" && (
         <section className="card stack">
           <div className="alerta alerta-ok" role="status"><strong>¡Listo! Se guardaron {guardados} {guardados === 1 ? "platillo" : "platillos"} en tu menú.</strong> Tus clientes ya los pueden pedir.</div>
-          <p className="small muted" style={{ margin: 0 }}>Si quieres, agrega fotos, ingredientes o extras a cada platillo desde Mi menú.</p>
           <Link className="btn btn-p btn-block" href={`/${negocio.slug}?desde=panel`}>Ver mi menú como cliente</Link>
-          <Link className="btn btn-block" href="/panel/menu">Ir a Mi menú</Link>
+          <Link className="btn btn-block" href="/panel#compartir">Compartir mi link y mi QR</Link>
+          <p className="small muted" style={{ marginBottom: 0 }}>¿Quieres poner fotos, tamaños o extras? Toca un platillo en <Link href="/panel/menu">Menú</Link>.</p>
         </section>
       )}
     </div>

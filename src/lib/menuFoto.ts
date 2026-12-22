@@ -16,9 +16,9 @@ export type CategoriaLeida = { nombre: string; productos: ProductoLeido[] };
 export type MenuLeido = { categorias: CategoriaLeida[]; aviso: string };
 
 export const MAX_FOTOS = 4; // por lectura
-// Cupo de fotos por negocio (decisión de Eduardo 2026-12-07):
-// 1 foto en total durante los 14 días de prueba, 4 al mes con el plan pagado (se renuevan el día 1).
-export const FOTOS_PRUEBA = 1;
+// Cupo de fotos por negocio (decisión de Eduardo 2026-12-07; la prueba subió de 1 a 3 el 2026-12-22 por los menús de varias hojas):
+// 3 fotos en total durante los 14 días de prueba, 4 al mes con el plan pagado (se renuevan el día 1).
+export const FOTOS_PRUEBA = 3;
 export const FOTOS_POR_MES = 4;
 
 // Lo guardado en app_metadata.menu_foto (solo el servidor lo cambia)
@@ -54,11 +54,11 @@ export function usarFotos(meta: unknown, tipo: Cupo["tipo"], n: number): UsoFoto
 // Texto para el dueño: "Te queda 1 foto en tu prueba", "Este mes te quedan 3 fotos"
 export function textoCupo(c: Cupo) {
   const fotos = c.disponibles === 1 ? "1 foto" : `${c.disponibles} fotos`;
-  if (c.tipo === "prueba") return `En tu prueba gratis ${c.disponibles === 1 ? "tienes" : "te quedan"} ${fotos}`;
+  if (c.tipo === "prueba") return `En tu prueba gratis ${c.disponibles === c.limite ? "tienes" : c.disponibles === 1 ? "te queda" : "te quedan"} ${fotos}`;
   return `Este mes te ${c.disponibles === 1 ? "queda" : "quedan"} ${fotos}`;
 }
 export function textoSinCupo(c: Cupo) {
-  if (c.tipo === "prueba") return `Ya usaste la foto de tu prueba gratis. Con tu plan tienes ${FOTOS_POR_MES} fotos al mes.`;
+  if (c.tipo === "prueba") return `Ya usaste las ${FOTOS_PRUEBA} fotos de tu prueba gratis. Con tu plan tienes ${FOTOS_POR_MES} fotos al mes.`;
   if (c.tipo === "mes") return `Ya usaste tus ${FOTOS_POR_MES} fotos de este mes. El día 1 se renuevan.`;
   return "Cargar el menú con foto está incluido en tu plan. Renueva tu plan para usarlo.";
 }
