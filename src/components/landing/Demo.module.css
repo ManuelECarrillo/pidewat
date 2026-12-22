@@ -1,0 +1,127 @@
+/* Celular, menú de demostración y mensaje de WhatsApp. Las variables de color vienen de .lp (Landing.module.css). */
+
+.telefono { width: min(300px, 82vw); flex: none; }
+.telefonoBisel {
+  position: relative; background: #121110; border-radius: 42px; padding: 10px;
+  box-shadow: var(--sombra-alta), inset 0 0 0 1.5px #3a3633;
+}
+.telefonoNotch { position: absolute; top: 18px; left: 50%; width: 82px; height: 22px; margin-left: -41px; background: #121110; border-radius: 0 0 14px 14px; z-index: 2; }
+.telefonoPantalla { position: relative; border-radius: 33px; overflow: hidden; background: var(--crema); aspect-ratio: 9 / 19; }
+.app { height: 100%; display: flex; flex-direction: column; font-size: 13px; }
+.appPortada { display: flex; align-items: center; gap: 10px; padding: 40px 14px 12px; background: linear-gradient(160deg, #2b211b, #3d2a1f); color: #fff; }
+.appLogo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tomate); font-family: var(--display); font-weight: 800; font-size: 15px; flex: none; }
+.appNegocio { font-family: var(--display); font-weight: 800; font-size: 16px; line-height: 1.1; }
+.appSub { font-size: 11px; opacity: .8; }
+.appPlato { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.appFoto { width: 50px; height: 50px; border-radius: 11px; flex: none; }
+.appPlatoTexto { display: grid; flex: 1; min-width: 0; line-height: 1.25; text-align: left; }
+.appPlatoTexto strong { font-size: 13px; }
+.appPlatoTexto small { font-size: 11px; color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appPlatoTexto b { font-size: 13px; margin-top: 2px; }
+.appMas { width: 28px; height: 28px; border-radius: 999px; background: var(--verde); color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.burbuja {
+  position: relative; background: var(--wa-burbuja); color: #111b21; border-radius: 14px 14px 4px 14px;
+  padding: 10px 12px 6px; box-shadow: 0 1px 1px rgba(0, 0, 0, .08), 0 14px 30px -16px rgba(0, 0, 0, .35);
+  font-size: 13px; line-height: 1.35; text-align: left;
+}
+.burbujaTexto { overflow-wrap: anywhere; }
+.burbujaTexto strong { font-weight: 700; }
+.burbujaHora { text-align: right; font-size: 11px; color: #667781; margin-top: 4px; }
+.burbujaHora span { color: #53bdeb; letter-spacing: -2px; }
+.telefonoDemo { width: min(340px, 92vw); }
+.telefonoDemo .telefonoPantalla { aspect-ratio: 9 / 18.5; }
+/* En celular la demo no debe atrapar el dedo: más angosta (se puede deslizar a los lados)
+   y más bajita que la pantalla, y al llegar al final del menú sigue bajando la página */
+@media (max-width: 719px) {
+  .telefonoDemo { width: min(320px, 80vw); }
+  .telefonoDemo .telefonoPantalla { aspect-ratio: auto; height: min(600px, 66svh); }
+}
+
+.demo { height: 100%; color: var(--tinta); font-size: 14px; }
+.dPantalla { height: 100%; overflow-y: auto; overscroll-behavior-y: auto; display: flex; flex-direction: column; padding-bottom: 14px; }
+.dCats { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 12px 6px; }
+.dCat, .dCatActiva { min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--linea); background: #fff; color: var(--gris); transition: background .15s, color .15s; }
+.dCatActiva { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+.dLista { list-style: none; margin: 0; padding: 6px 10px; display: grid; gap: 8px; }
+.dPlato { width: 100%; display: flex; align-items: center; gap: 10px; background: #fff; border: 0; border-radius: 14px; padding: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); transition: transform .15s, box-shadow .15s; color: var(--tinta); }
+.dPlato:hover { box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .25); }
+.dPlato:active { transform: scale(.985); }
+.dBarra { margin: auto 10px 0; position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--tinta); color: #fff; border: 0; border-radius: 14px; padding: 9px 9px 9px 14px; font-size: 13px; min-height: 48px; animation: subir .3s ease both; }
+@keyframes subir { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.dVolver { align-self: flex-start; margin: 38px 10px 4px; background: transparent; border: 0; color: var(--verde-osc); font-weight: 700; min-height: 40px; padding: 0 6px; }
+.dFichaFoto { height: 92px; margin: 4px 12px 10px; border-radius: 16px; flex: none; }
+.dFichaNombre { font-size: 19px; padding: 0 14px; }
+.dFichaDesc { padding: 2px 14px 6px; color: var(--gris); font-size: 13px; }
+.dGrupo { border: 0; margin: 6px 0 0; padding: 4px 14px; min-width: 0; }
+.dGrupo legend { padding: 0; font-weight: 700; font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+.dGrupo legend small { font-weight: 500; color: var(--gris); font-size: 11.5px; }
+.dChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dChip, .dChipActivo, .dChipFuera { min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--linea); background: #fff; color: var(--tinta); font-size: 13px; font-weight: 600; transition: background .15s, border-color .15s, color .15s; }
+.dChip span, .dChipActivo span { color: var(--gris); font-weight: 500; }
+.dChipActivo { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-osc); }
+.dChipActivo span { color: var(--verde-osc); }
+.dChipFuera { border-color: #f0c9b8; background: #fdf0ea; color: #9a3412; text-decoration: none; }
+.dCantidad { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 4px; font-weight: 700; font-size: 13.5px; }
+.dStepper { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 3px; }
+.dStepper button { width: 40px; height: 40px; border: 0; border-radius: 9px; background: var(--crema); font-size: 18px; font-weight: 700; color: var(--tinta); }
+.dStepper button:disabled { opacity: .35; cursor: not-allowed; }
+.dStepper output { min-width: 26px; text-align: center; font-weight: 800; }
+.dError { margin: 8px 14px 0; color: #9a3412; background: #fdf0ea; border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
+.dPrincipal, .dWhatsapp { margin: 12px 12px 0; min-height: 50px; border: 0; border-radius: 14px; font-weight: 800; font-size: 15px; }
+.dPrincipal { background: var(--tinta); color: #fff; }
+.dWhatsapp { background: var(--wa); color: #06361b; }
+.dWhatsapp:disabled { opacity: .5; cursor: not-allowed; }
+.dCarrito { list-style: none; margin: 8px 0 0; padding: 0 12px; display: grid; gap: 8px; }
+.dCarrito li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; border-radius: 14px; padding: 10px 10px 10px 12px; }
+.dCarrito li > div:first-child { display: grid; line-height: 1.3; min-width: 0; }
+.dCarrito strong { font-size: 13.5px; }
+.dCarrito small { font-size: 11.5px; color: var(--gris); }
+.dCarrito b { font-size: 13px; }
+.dCampo { display: grid; gap: 6px; padding: 10px 14px 0; font-weight: 700; font-size: 13.5px; }
+.dCampo small { font-weight: 500; color: var(--gris); }
+.dCampo input { min-height: 44px; border: 1.5px solid var(--linea); border-radius: 12px; padding: 0 12px; background: #fff; font-size: 15px; }
+.dTotal { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px 0; font-size: 14px; }
+.dTotal strong { font-family: var(--display); font-size: 22px; }
+.dWa { background: #efeae2; }
+.dWaCabeza { display: flex; align-items: center; gap: 10px; padding: 38px 12px 10px; background: #075e54; color: #fff; }
+.dWaCabeza span:last-child { display: grid; line-height: 1.2; font-size: 14px; }
+.dWaCabeza small { font-size: 11px; opacity: .8; }
+.dWaFondo { padding: 14px 12px 4px; display: grid; justify-items: end; }
+.dWaFondo .burbuja { max-width: 94%; animation: subir .35s ease both; }
+.chatAvatar { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--tinta); font-weight: 800; font-size: 12px; }
+.dNotaWa { padding: 6px 14px 0; font-size: 12px; color: var(--gris); text-align: center; }
+.dFichaFoto img, .appFoto img { display:block; width:100%; height:100%; border-radius:inherit; object-fit:cover; }
+
+/* La demo y, al lado, el WhatsApp del negocio escribiéndose con cada toque */
+.demoGrid { display: grid; gap: 18px; justify-items: center; margin-top: 30px; }
+.demoAviso { font-size: .82rem; color: var(--gris); text-align: center; }
+.columna { display: grid; justify-items: center; gap: 14px; width: 100%; min-width: 0; }
+.vivo { display: none; }
+.tira { position: sticky; top: 70px; z-index: 3; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: min(340px, 100%); padding: 9px 13px 9px 9px; border-radius: 18px; background: var(--noche); color: #fff; box-shadow: 0 14px 28px -14px #08261dcc; }
+.tira > svg, .vivoCabeza > svg { width: 38px; height: 38px; padding: 7px; border-radius: 12px; background: #1fae63; }
+.tira strong, .tira small { display: block; line-height: 1.3; }
+.tira strong { font-size: .86rem; }
+.tira small { font-size: .76rem; color: #c6dbd0; }
+.tira strong, .tira small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tira b { font: 800 1.15rem var(--display); color: var(--sol); }
+
+@media (min-width: 1000px) {
+  .tira { display: none; }
+  .demoGrid { grid-template-columns: auto minmax(0, 420px); justify-content: center; gap: 72px; align-items: center; margin-top: 44px; }
+  .vivo { position: relative; display: block; width: 100%; border-radius: 28px; background: var(--noche); color: #fff; padding: 20px; box-shadow: 0 40px 70px -36px #08261dcc; }
+  .vivo::before { content: ""; position: absolute; right: 100%; top: 50%; width: 72px; border-top: 2px dashed #9fbfae; }
+  .vivoCabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .vivoCabeza strong, .vivoCabeza small { display: block; line-height: 1.35; }
+  .vivoCabeza small { color: #b9d3c5; font-size: .84rem; }
+  .vivoCabeza > span:last-child { margin-left: auto; font-size: .8rem; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: #ffffff1a; }
+  .vivo[data-enviado] .vivoCabeza > span:last-child { background: #7be8ab; color: var(--noche); }
+  .vivoFondo { min-height: 372px; display: flex; flex-direction: column; justify-content: center; border-radius: 18px; padding: 16px; background: #dfe9e1 radial-gradient(#bfd2c4 1px, transparent 1.4px) 0 0 / 14px 14px; }
+  .vivo .burbuja { background: #fff; border-radius: 4px 16px 16px 16px; font-size: 15px; line-height: 1.45; padding: 14px 16px 10px; }
+  .vivo .burbujaTexto em { color: #a8401d; font-style: normal; font-weight: 600; }
+  .vivo .burbujaTexto > span:last-child em { color: #52665d; font-weight: 400; }
+  .vivoVacio { text-align: center; color: #35574a; font-weight: 600; max-width: 17em; margin: 0 auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cambio { animation: cambio .4s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes cambio { from { transform: translateY(6px) scale(.985); } }

@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { extraDe, faltaEnSeleccion, limpiarOpciones, textoSeleccion, type GrupoOpciones, type Seleccion } from "@/lib/opciones";
 import { mensajePedido, totalPedido, type LineaPedido } from "@/lib/whatsapp";
 import { dinero } from "@/lib/formato";
 import { medir } from "@/lib/medicion";
 import { textoWhatsapp } from "./formatoWa";
 import Image from "next/image";
-import { usePedidoEjemplo } from "./PedidoEjemplo";
 import { CARTA } from "./ejemplo";
-import s from "./Landing.module.css";
+import s from "./Demo.module.css";
 
 // Demo 100 % en el navegador con un negocio ficticio. No usa red, ni Supabase, ni abre WhatsApp:
 // al final muestra en pantalla el mismo mensaje que arma Pidewat para un negocio real (mensajePedido).
@@ -42,9 +41,10 @@ const notaDe = (f: { p: ProductoDemo; sel: Seleccion; sin: string[] }) => {
   return [textoSeleccion(f.p.grupos, f.sel), sin].filter(Boolean).join(" · ");
 };
 
-export const PASOS_DEMO = ["Abre el menú", "Elige un platillo", "Agrega tamaño y extras", "Elige la cantidad", "Toca «Pedir»", "Te llega ordenado a WhatsApp"];
+// Lo que ve el negocio mientras el cliente arma su pedido
+export type EnVivo = { mensaje: string; platillo: string; nota: string; total: number; enviado: boolean };
 
-export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
+export default function Demo({ onCambio }: { onCambio?: (vivo: EnVivo | null) => void }) {
   const [vista, setVista] = useState<Vista>("menu");
   const [cat, setCat] = useState("Todo");
   const [ficha, setFicha] = useState<Ficha | null>(null);
@@ -52,30 +52,6 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
   const [carrito, setCarrito] = useState<Linea[]>([]);
   const [tipo, setTipo] = useState<"mesa" | "recoger">("recoger");
   const [nombre, setNombre] = useState("");
-
-  // Recibir la selección no agrega productos ni envía nada. La persona confirma en la ficha.
-  const { muestra } = usePedidoEjemplo();
-  const terminado = useRef(false);
-  useEffect(() => {
-    if (!muestra) return;
-    const p = PRODUCTOS.find(x => x.id === muestra.id);
-    if (!p) return;
-    if (terminado.current) {
-      setCarrito([]); setNombre(""); setTipo("recoger"); setCat("Todo");
-      terminado.current = false;
-    }
-    const f = nuevaFicha(p);
-    f.n = muestra.cantidad;
-    if (muestra.sin && p.quitar.includes(muestra.sin)) f.sin = [muestra.sin];
-    f.sel = p.grupos.map(g => {
-      const indice = g.opciones.findIndex(o => o.nombre === muestra.opcion);
-      return indice < 0 ? [] : [indice];
-    });
-    setFicha(f);
-    setVista("ficha");
-    setError("");
-    onPaso?.(2);
-  }, [muestra, onPaso]);
 
   // Cuenta la primera vez que alguien toca la demo (una vez por visita)
   const tocar = () => medir("demo_interaccion", { unaVez: true });
@@ -85,19 +61,29 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
   const total = totalPedido(lineas);
   const piezas = carrito.reduce((a, l) => a + l.n, 0);
 
-  const mensaje = mensajePedido({
-    negocio: "Burger Norte", modo: "menu", lineas, tipo, mesa: tipo === "mesa" ? "4" : undefined,
+  const datos = {
+    negocio: "Burger Norte", modo: "menu" as const, tipo, mesa: tipo === "mesa" ? "4" : undefined,
     nombreCliente: nombre.trim() || undefined, link: "pidewat.com/demo",
-  });
-
-  const ir = (v: Vista, paso: number) => {
-    terminado.current = v === "whatsapp";
-    setVista(v);
-    onPaso?.(paso);
   };
+  const mensaje = mensajePedido({ ...datos, lineas });
+
+  // El platillo abierto cuenta desde que tiene lo obligatorio, antes de agregarlo al carrito.
+  const abierta = vista === "ficha" && ficha && !faltaEnSeleccion(ficha.p.grupos, ficha.sel) ? ficha : null;
+  const enVivo: LineaPedido[] = abierta
+    ? [...lineas, { nombre: abierta.p.nombre, cantidad: abierta.n, precio: unitario(abierta), nota: notaDe(abierta) || undefined }]
+    : lineas;
+  const mensajeVivo = enVivo.length ? mensajePedido({ ...datos, lineas: enVivo }) : "";
+  const totalVivo = totalPedido(enVivo);
+  const ultima = enVivo[enVivo.length - 1];
+  const platillo = ultima ? `${ultima.cantidad} x ${ultima.nombre}` : "";
+  const nota = ultima?.nota ?? "";
+  const enviado = vista === "whatsapp";
+  useEffect(() => {
+    onCambio?.(mensajeVivo ? { mensaje: mensajeVivo, platillo, nota, total: totalVivo, enviado } : null);
+  }, [onCambio, mensajeVivo, platillo, nota, totalVivo, enviado]);
 
   function abrir(p: ProductoDemo) {
-    tocar(); setError(""); setFicha(nuevaFicha(p)); ir("ficha", 2);
+    tocar(); setError(""); setFicha(nuevaFicha(p)); setVista("ficha");
   }
 
   function elegir(g: number, o: number) {
@@ -128,7 +114,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
       ? c.map((l) => (l.clave === clave ? { ...l, n: Math.min(20, l.n + ficha.n) } : l))
       : [...c, { clave, p: ficha.p, sel: ficha.sel, sin: ficha.sin, n: ficha.n }]);
     setFicha(null);
-    ir("menu", 4);
+    setVista("menu");
   }
 
   function cambiar(clave: string, d: number) {
@@ -137,7 +123,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
   }
 
   function reiniciar() {
-    setCarrito([]); setFicha(null); setNombre(""); setTipo("recoger"); setError(""); setCat("Todo"); ir("menu", 0);
+    setCarrito([]); setFicha(null); setNombre(""); setTipo("recoger"); setError(""); setCat("Todo"); setVista("menu");
   }
 
   return (
@@ -174,7 +160,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
             ))}
           </ul>
           {piezas > 0 && (
-            <button type="button" className={s.dBarra} onClick={() => ir("carrito", 4)}>
+            <button type="button" className={s.dBarra} onClick={() => setVista("carrito")}>
               <span>{piezas} {piezas === 1 ? "producto" : "productos"} · {dinero(total)}</span>
               <span className={s.appBarraBoton}>Ver pedido</span>
             </button>
@@ -184,7 +170,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
 
       {vista === "ficha" && ficha && (
         <div className={s.dPantalla}>
-          <button type="button" className={s.dVolver} onClick={() => { setFicha(null); ir("menu", 1); }}>← Menú</button>
+          <button type="button" className={s.dVolver} onClick={() => { setFicha(null); setVista("menu"); }}>← Menú</button>
           <div className={s.dFichaFoto}><Image unoptimized src={`/landing/${ficha.p.id}.webp`} width={380} height={220} alt="" /></div>
           <h4 className={s.dFichaNombre}>{ficha.p.nombre}</h4>
           <p className={s.dFichaDesc}>{ficha.p.desc}</p>
@@ -199,7 +185,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
                 {g.opciones.map((o, oi) => {
                   const activo = (ficha.sel[gi] || []).includes(oi);
                   return (
-                    <button key={o.nombre} type="button" className={activo ? s.dChipActivo : s.dChip} aria-pressed={activo} onClick={() => { elegir(gi, oi); if (gi > 0 || g.tipo === "varias") onPaso?.(2); }}>
+                    <button key={o.nombre} type="button" className={activo ? s.dChipActivo : s.dChip} aria-pressed={activo} onClick={() => { elegir(gi, oi); }}>
                       {o.nombre}{o.precio > 0 && <span> +{dinero(o.precio)}</span>}
                     </button>
                   );
@@ -227,9 +213,9 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
           <div className={s.dCantidad}>
             <span>Cantidad</span>
             <div className={s.dStepper}>
-              <button type="button" aria-label="Una menos" disabled={ficha.n <= 1} onClick={() => { tocar(); setFicha({ ...ficha, n: Math.max(1, ficha.n - 1) }); onPaso?.(3); }}>−</button>
+              <button type="button" aria-label="Una menos" disabled={ficha.n <= 1} onClick={() => { tocar(); setFicha({ ...ficha, n: Math.max(1, ficha.n - 1) }); }}>−</button>
               <output aria-live="polite">{ficha.n}</output>
-              <button type="button" aria-label="Una más" disabled={ficha.n >= 20} onClick={() => { tocar(); setFicha({ ...ficha, n: Math.min(20, ficha.n + 1) }); onPaso?.(3); }}>+</button>
+              <button type="button" aria-label="Una más" disabled={ficha.n >= 20} onClick={() => { tocar(); setFicha({ ...ficha, n: Math.min(20, ficha.n + 1) }); }}>+</button>
             </div>
           </div>
 
@@ -242,7 +228,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
 
       {vista === "carrito" && (
         <div className={s.dPantalla}>
-          <button type="button" className={s.dVolver} onClick={() => ir("menu", 1)}>← Seguir pidiendo</button>
+          <button type="button" className={s.dVolver} onClick={() => setVista("menu")}>← Seguir pidiendo</button>
           <h4 className={s.dFichaNombre}>Tu pedido</h4>
           <ul className={s.dCarrito}>
             {carrito.map((l) => (
@@ -272,7 +258,7 @@ export default function Demo({ onPaso }: { onPaso?: (paso: number) => void }) {
             <input value={nombre} maxLength={30} onChange={(e) => { tocar(); setNombre(e.target.value); }} placeholder="Ej. Mariana" autoComplete="off" />
           </label>
           <div className={s.dTotal}><span>Total</span><strong>{dinero(total)}</strong></div>
-          <button type="button" className={s.dWhatsapp} disabled={!carrito.length} onClick={() => ir("whatsapp", 5)}>
+          <button type="button" className={s.dWhatsapp} disabled={!carrito.length} onClick={() => setVista("whatsapp")}>
             Pedir por WhatsApp
           </button>
         </div>

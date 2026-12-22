@@ -47,9 +47,13 @@ export function leerUtm(incluirClic = true): Record<string, string> {
 
 const yaEnviados = new Set<string>();
 
-// `unaVez`: para eventos que solo cuentan una vez por visita (ej. la primera interacción con la demo)
+// `unaVez`: para eventos que solo cuentan una vez por visita y detalle (ej. la primera interacción con la demo)
 export function medir(evento: EventoLanding, opciones: { unaVez?: boolean; detalle?: string } = {}) {
-  if (opciones.unaVez) { if (yaEnviados.has(evento)) return; yaEnviados.add(evento); }
+  if (opciones.unaVez) {
+    const clave = `${evento}:${opciones.detalle ?? ""}`;
+    if (yaEnviados.has(clave)) return;
+    yaEnviados.add(clave);
+  }
   try {
     const cuerpo = JSON.stringify({ evento, pagina: window.location.pathname, detalle: opciones.detalle?.slice(0, 40), utm: leerUtm(false) });
     navigator.sendBeacon("/api/medir", new Blob([cuerpo], { type: "application/json" }));

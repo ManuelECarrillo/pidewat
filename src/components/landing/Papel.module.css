@@ -1,0 +1,36 @@
+/* --v: qué tanto se descubre el menú digital, de izquierda a derecha */
+.papel { --v: .5; position: relative; height: 100%; min-height: 292px; border-radius: 22px; overflow: hidden; background: linear-gradient(90deg, #e8f3ec 50%, #1d2a26 0); container-type: inline-size; user-select: none; }
+.hoja, .digital { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; }
+.hoja { background: radial-gradient(#ffffff0d 1px, transparent 1.5px) 0 0 / 9px 9px, #1d2a26; color: #f5f3e7; gap: 13px; }
+.hoja > * { width: min(84%, 400px); }
+.hoja strong { text-align: center; font: italic 800 clamp(1.5rem, 8cqw, 2.3rem) var(--display); color: #ffd873; transform: rotate(-2deg); }
+.hoja div { display: flex; align-items: baseline; gap: 6px; font: italic 600 clamp(.92rem, 4.3cqw, 1.2rem) var(--display); }
+.hoja i { flex: 1; border-bottom: 2px dotted #f5f3e766; }
+.hoja small { text-align: center; font: italic 500 .84rem var(--display); color: #f5f3e7b0; }
+.digital { background: #e8f3ec; color: var(--tinta); gap: 9px; clip-path: inset(0 calc((1 - var(--v)) * 100%) 0 0); }
+.digital > * { width: min(84%, 400px); }
+.digital strong { display: flex; align-items: center; gap: 9px; font: 800 1.12rem var(--display); }
+.digital strong b { padding: 7px 8px; border-radius: 10px; background: var(--tomate); color: #fff; font-size: .8rem; }
+.digital div { display: flex; align-items: center; gap: 11px; padding: 7px; border-radius: 15px; background: #fff; box-shadow: 0 8px 18px -12px #0b2f2488; }
+.digital img { width: 50px; height: 50px; border-radius: 10px; object-fit: cover; }
+.digital span { flex: 1; min-width: 0; font-weight: 650; font-size: .88rem; line-height: 1.3; }
+.digital span b { display: block; font-weight: 800; }
+.digital i { display: grid; place-items: center; width: 30px; height: 30px; margin-right: 3px; border-radius: 50%; background: var(--verde); color: #fff; font: 700 1.1rem var(--texto); }
+.papel input { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.linea { position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: 3px; margin-left: -1.5px; background: #ffcb52; box-shadow: 0 0 22px 3px #ffcb5288; transform: translateX(calc(var(--v) * 100cqw)); }
+.linea svg { position: absolute; bottom: 16px; left: -21px; width: 45px; height: 45px; padding: 11px; border-radius: 50%; background: #ffcb52; color: #0b2f24; box-shadow: 0 6px 16px #0005; }
+.papel input:focus-visible + .linea svg { outline: 3px solid var(--verde); outline-offset: 3px; }
+
+@container (min-width: 520px) {
+  .hoja > *, .digital > * { width: min(80%, 500px); }
+  .hoja { gap: 22px; }
+  .hoja strong { font-size: 3rem; }
+  .hoja div { font-size: 1.45rem; }
+  .hoja small { font-size: 1.05rem; }
+  .digital { gap: 14px; }
+  .digital strong { font-size: 1.6rem; }
+  .digital div { padding: 11px; border-radius: 20px; }
+  .digital img { width: 68px; height: 68px; border-radius: 13px; }
+  .digital span { font-size: 1.12rem; }
+  .digital i { width: 40px; height: 40px; margin-right: 6px; }
+}
